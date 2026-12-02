@@ -1,30 +1,24 @@
-<html>
 <!DOCTYPE html>
 <html lang="ja">
 <head>
-  <meta charset="UTF-8">
-  <base href="./">
-  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover">
-  <title>XENO - 完全公式ルール準拠・決定版</title>
-  
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
+  <title>XENO - ゼノ Web Edition</title>
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-  <link href="https://fonts.googleapis.com/css2?family=Cinzel:wght@700;900&family=Shippori+Mincho:wght@500;700;800&display=swap" rel="stylesheet">
-
-  <!-- MQTTブローカーライブラリ -->
-  <script src="https://unpkg.com/mqtt/dist/mqtt.min.js"></script>
-
+  <link href="https://fonts.googleapis.com/css2?family=Cinzel:wght@600;800&family=Noto+Serif+JP:wght@400;600;700&display=swap" rel="stylesheet">
   <style>
     :root {
-      --gold-light: #fbe285;
       --gold: #d4af37;
-      --gold-dark: #8c6d1f;
-      --bg: #07090c;
-      --panel: rgba(14, 17, 23, 0.96);
-      --border: rgba(212, 175, 55, 0.4);
-      --danger: #ef4444;
-      --success: #10b981;
-      --blue: #3b82f6;
+      --gold-light: #f3d778;
+      --gold-dark: #997a1d;
+      --bg-dark: #0d0f14;
+      --panel-bg: rgba(16, 20, 28, 0.88);
+      --panel-border: rgba(212, 175, 55, 0.35);
+      --danger: #d94343;
+      --safe: #3ba876;
+      --text-main: #f0ece1;
+      --text-muted: #a6a095;
     }
 
     * {
@@ -33,3284 +27,2360 @@
       padding: 0;
       user-select: none;
       -webkit-tap-highlight-color: transparent;
-      touch-action: manipulation;
-    }
-    
-    body {
-      font-family: 'Shippori Mincho', serif;
-      background-color: var(--bg);
-      color: #eae6db;
-      height: 100vh;
-      height: 100dvh;
-      overflow: hidden;
     }
 
-    .header {
-      height: 42px;
-      background: rgba(10, 12, 16, 0.98);
-      border-bottom: 1px solid var(--border);
+    body {
+      font-family: 'Noto Serif JP', serif;
+      background-color: var(--bg-dark);
+      background-image:
+        radial-gradient(circle at center, rgba(13, 15, 20, 0.45) 0%, rgba(7, 8, 12, 0.92) 100%),
+        url('./mat.jpg'),
+        url('./Images/mat.jpg');
+      background-size: cover;
+      background-position: center;
+      background-attachment: fixed;
+      color: var(--text-main);
+      min-height: 100vh;
+      overflow-x: hidden;
       display: flex;
-      align-items: center;
+      flex-direction: column;
+    }
+
+    /* ヘッダー */
+    header {
+      display: flex;
       justify-content: space-between;
-      padding: 0 16px;
-      z-index: 10;
+      align-items: center;
+      padding: 10px 16px;
+      background: rgba(10, 12, 16, 0.85);
+      border-bottom: 1px solid var(--panel-border);
+      backdrop-filter: blur(8px);
+      z-index: 20;
     }
-    .logo {
+
+    .brand {
+      display: flex;
+      align-items: baseline;
+      gap: 10px;
+    }
+
+    .brand h1 {
       font-family: 'Cinzel', serif;
-      font-size: 19px;
-      font-weight: 900;
-      letter-spacing: 5px;
-      background: linear-gradient(135deg, #fff 0%, var(--gold) 50%, var(--gold-dark) 100%);
-      -webkit-background-clip: text;
-      -webkit-text-fill-color: transparent;
-      cursor: pointer;
+      font-size: 1.5rem;
+      letter-spacing: 0.18em;
+      color: var(--gold);
+      text-shadow: 0 2px 10px rgba(212, 175, 55, 0.3);
     }
-    .header-actions { display: flex; gap: 6px; align-items: center; }
+
+    .brand span {
+      font-size: 0.75rem;
+      color: var(--text-muted);
+      letter-spacing: 0.08em;
+    }
+
+    .header-actions {
+      display: flex;
+      gap: 8px;
+    }
 
     .btn {
-      font-family: 'Shippori Mincho', serif;
-      padding: 6px 12px;
-      font-size: 12px;
-      font-weight: 700;
-      border-radius: 4px;
+      font-family: 'Noto Serif JP', serif;
+      background: linear-gradient(145deg, #222836, #141820);
+      color: var(--text-main);
+      border: 1px solid var(--panel-border);
+      padding: 7px 14px;
+      border-radius: 6px;
       cursor: pointer;
-      border: 1px solid transparent;
+      font-size: 0.85rem;
+      font-weight: 600;
       transition: all 0.2s ease;
       display: inline-flex;
       align-items: center;
       justify-content: center;
-      gap: 4px;
-    }
-    .btn-gold {
-      background: linear-gradient(135deg, var(--gold-light) 0%, var(--gold) 60%, var(--gold-dark) 100%);
-      color: #000;
-      border-color: #ffd700;
-    }
-    .btn-gold:active { transform: scale(0.96); }
-    .btn-primary { background: #1a273b; color: #fff; border-color: #3b82f6; }
-    .btn-primary:active { transform: scale(0.96); }
-    .btn-secondary { background: #171b22; color: #cbd5e0; border-color: #374151; }
-    .btn-secondary:active { transform: scale(0.96); }
-    .btn-danger { background: #5c1d1d; color: #fecaca; border-color: #991b1b; }
-    .btn:disabled { opacity: 0.35; cursor: not-allowed; transform: none !important; }
-
-    .screen {
-      height: calc(100vh - 42px);
-      height: calc(100dvh - 42px);
-      display: flex;
-      align-items: center;
-      justify-content: center;
-      padding: 12px;
-    }
-    .hidden { display: none !important; }
-
-    /* ロビー */
-    .lobby-card {
-      background: var(--panel);
-      border: 1px solid var(--border);
-      box-shadow: 0 20px 40px rgba(0,0,0,0.9), 0 0 20px rgba(212, 175, 55, 0.15);
-      border-radius: 8px;
-      padding: 24px 22px;
-      max-width: 440px;
-      width: 100%;
-    }
-    .title {
-      font-family: 'Cinzel', serif;
-      text-align: center;
-      font-size: 32px;
-      font-weight: 900;
-      letter-spacing: 8px;
-      margin-bottom: 14px;
-      background: linear-gradient(135deg, #ffffff 0%, var(--gold) 50%, var(--gold-dark) 100%);
-      -webkit-background-clip: text;
-      -webkit-text-fill-color: transparent;
-    }
-
-    .input-group { margin-bottom: 14px; }
-    .input-group label { display: block; font-size: 12px; color: #9ca3af; margin-bottom: 5px; font-weight: 700; }
-    input[type="text"] {
-      width: 100%;
-      padding: 9px 12px;
-      background: #090c10;
-      border: 1px solid #374151;
-      border-radius: 4px;
-      color: #fff;
-      font-size: 14px;
-      font-family: 'Shippori Mincho', serif;
-    }
-    .btn-row { display: flex; gap: 10px; margin-top: 14px; }
-    .btn-row .btn { flex: 1; }
-
-    .room-id-box {
-      background: #090c10;
-      padding: 12px;
-      border: 1px solid var(--border);
-      border-radius: 4px;
-      margin: 14px 0;
-      display: flex;
-      justify-content: space-between;
-      align-items: center;
-    }
-    .member-list { list-style: none; margin: 14px 0; max-height: 160px; overflow-y: auto; }
-    .member-list li {
-      padding: 9px 12px;
-      background: #111827;
-      margin-bottom: 6px;
-      border-radius: 4px;
-      border-left: 3px solid var(--gold);
-      display: flex;
-      justify-content: space-between;
-      align-items: center;
-      font-weight: 700;
-      font-size: 13px;
-    }
-
-    /* プレイマット盤面 */
-    .playmat {
-      width: 100vw;
-      height: calc(100vh - 42px);
-      height: calc(100dvh - 42px);
-      background-color: #07090c;
-      background-size: cover;
-      background-position: center;
-      display: grid;
-      grid-template-rows: auto auto 1fr auto auto;
-      padding: 4px 8px;
-      position: relative;
-      gap: 3px;
-      overflow: hidden;
-    }
-
-    /* 相手情報バー */
-    .opponents-bar {
-      display: flex;
-      justify-content: center;
-      gap: 8px;
-      min-height: 42px;
-      align-items: center;
-      flex-wrap: wrap;
-      z-index: 5;
-    }
-    .opp-badge-box {
-      background: rgba(14, 17, 23, 0.94);
-      border: 1px solid #374151;
-      border-radius: 20px;
-      padding: 3px 10px;
-      display: flex;
-      align-items: center;
-      gap: 8px;
-      transition: all 0.3s;
-    }
-    .opp-badge-box.active-turn {
-      border-color: var(--gold);
-      box-shadow: 0 0 12px rgba(212, 175, 55, 0.7);
-      background: rgba(25, 30, 42, 0.95);
-    }
-    .opp-badge-box.eliminated { opacity: 0.25; filter: grayscale(1); }
-    .opp-name { font-size: 12px; font-weight: 700; color: #cbd5e0; display: flex; align-items: center; gap: 4px; }
-    .opp-cards { display: flex; gap: 3px; }
-
-    /* 推理アシスト：残りカードカウンターバー */
-    .card-tracker-bar {
-      background: rgba(10, 14, 20, 0.95);
-      border: 1px solid rgba(212, 175, 55, 0.3);
-      border-radius: 6px;
-      padding: 3px 6px;
-      display: flex;
-      justify-content: space-between;
-      align-items: center;
-      max-width: 760px;
-      margin: 0 auto;
-      width: 100%;
-      z-index: 5;
-    }
-    .tracker-title {
-      font-size: 10px;
-      font-weight: 800;
-      color: var(--gold);
-      letter-spacing: 1px;
-      white-space: nowrap;
-      margin-right: 6px;
-      cursor: help;
-    }
-    .tracker-items {
-      display: flex;
-      gap: 3px;
-      flex: 1;
-      justify-content: space-around;
-    }
-    .tracker-item {
-      display: flex;
-      flex-direction: column;
-      align-items: center;
-      padding: 1px 3px;
-      border-radius: 3px;
-      background: rgba(255,255,255,0.04);
-      min-width: 30px;
-      border: 1px solid rgba(255,255,255,0.08);
-      cursor: pointer;
-      transition: all 0.2s;
-    }
-    .tracker-item:hover {
-      background: rgba(212, 175, 55, 0.15);
-      border-color: var(--gold);
-      transform: translateY(-2px);
-    }
-    .tracker-item.exhausted {
-      opacity: 0.22;
-      filter: grayscale(1);
-      border-color: transparent;
-      cursor: default;
-    }
-    .tracker-rank {
-      font-family: 'Cinzel', serif;
-      font-size: 11px;
-      font-weight: 800;
-      color: var(--gold-light);
-      line-height: 1;
-    }
-    .tracker-count {
-      font-size: 9px;
-      font-weight: 700;
-      color: #9ca3af;
-      line-height: 1.2;
-    }
-
-    /* 相手捨て札ゾーン（改修：正位置配置・スマホでも崩れないレイアウト） */
-    .field-zone {
-      display: flex;
-      flex-direction: column;
-      align-items: center;
-      justify-content: center;
-      position: relative;
-      min-height: 54px;
-      width: 100%;
-      max-width: 900px;
-      margin: 0 auto;
-    }
-    .field-players-container {
-      display: flex;
-      justify-content: center;
-      gap: 8px;
-      width: 100%;
-      overflow-x: auto;
-      padding-bottom: 2px;
-    }
-    .player-discard-lane {
-      display: flex;
-      flex-direction: column;
-      align-items: center;
-      justify-content: flex-start;
-      flex: 1;
-      min-width: 100px;
-      max-width: 260px;
-      background: rgba(15, 20, 28, 0.5);
-      border-radius: 6px;
-      padding: 2px 4px;
-      border: 1px solid rgba(255,255,255,0.05);
-    }
-    .lane-label {
-      font-size: 9px;
-      color: rgba(212, 175, 55, 0.85);
-      letter-spacing: 0.5px;
-      margin-bottom: 2px;
-      white-space: nowrap;
-      overflow: hidden;
-      text-overflow: ellipsis;
-      max-width: 100%;
-    }
-    .lane-cards {
-      display: flex;
-      justify-content: center;
-      align-items: center;
-      width: 100%;
-      min-height: 52px;
-      position: relative;
-      flex-wrap: nowrap;
-      overflow-x: visible;
-    }
-    .lane-cards .card-mini {
-      margin: 0 -7px;
-      transition: transform 0.2s, z-index 0.2s;
-    }
-    .lane-cards .card-mini:hover {
-      transform: translateY(-8px) scale(1.2);
-      z-index: 50 !important;
-    }
-
-    /* 相手の捨て札（改修：180度反転を廃止し正位置で読みやすく配置） */
-    .opp-discard-card {
-      transform: none !important;
-    }
-
-    .my-discard-card {
-      transform: none;
-    }
-
-    /* 中央テーブル */
-    .center-table {
-      display: flex;
-      justify-content: center;
-      align-items: center;
-      gap: 14px;
-      min-height: 74px;
-    }
-    .deck-zone { display: flex; align-items: center; gap: 10px; }
-    .deck-wrapper, .reborn-wrapper { display: flex; flex-direction: column; align-items: center; gap: 2px; }
-    .zone-label { font-size: 9px; color: #9ca3af; }
-
-    /* カード本体（フォールバック背景グラデーション完備） */
-    .card {
-      width: 82px;
-      height: 120px;
-      border-radius: 6px;
-      position: relative;
-      background-size: cover;
-      background-position: center center;
-      background-repeat: no-repeat;
-      box-shadow: 0 4px 12px rgba(0,0,0,0.85);
-      border: 1px solid var(--border);
-      cursor: pointer;
-      transition: transform 0.18s ease, box-shadow 0.18s ease, border-color 0.18s ease;
-      background: radial-gradient(circle at center, #1e2636 0%, #0d1117 100%);
-      display: flex;
-      flex-direction: column;
-      justify-content: space-between;
-      padding: 6px;
-      overflow: hidden;
-    }
-    .card:hover {
-      transform: translateY(-8px) scale(1.05);
-      box-shadow: 0 10px 20px rgba(212, 175, 55, 0.8);
-      border-color: var(--gold-light);
-    }
-    .card.selected {
-      transform: translateY(-14px) scale(1.08) !important;
-      border-color: #ffd700 !important;
-      box-shadow: 0 0 24px rgba(255, 215, 0, 0.9) !important;
-      z-index: 20;
-    }
-    .card.disabled {
-      opacity: 0.4;
-      cursor: not-allowed;
-      transform: none !important;
-      box-shadow: 0 4px 12px rgba(0,0,0,0.85) !important;
-    }
-
-    .card-mini {
-      width: 36px;
-      height: 52px;
-      border-radius: 4px;
-      border: 1px solid #5a4b26;
-      background-size: cover;
-      background-position: center center;
-      background-repeat: no-repeat;
-      background: radial-gradient(circle at center, #1e2636 0%, #0d1117 100%);
-      flex-shrink: 0;
-      position: relative;
-      box-shadow: 0 2px 6px rgba(0,0,0,0.7);
-      overflow: hidden;
-      cursor: pointer;
-    }
-
-    .card-back {
-      background: linear-gradient(135deg, #1e2530 0%, #0d1117 100%);
-      border: 1px solid var(--gold);
-      display: flex;
-      align-items: center;
-      justify-content: center;
-    }
-    .card-back::after {
-      content: "XENO";
-      font-family: 'Cinzel', serif;
-      font-size: 11px;
-      font-weight: 900;
-      letter-spacing: 2px;
-      color: var(--gold);
-      opacity: 0.85;
-    }
-
-    .deck-card {
-      width: 60px;
-      height: 88px;
-      border-radius: 5px;
-      background-size: cover;
-      background-position: center center;
-      border: 1px solid var(--gold);
-      display: flex;
-      align-items: center;
-      justify-content: center;
-      box-shadow: 0 4px 10px rgba(0,0,0,0.8);
-      overflow: hidden;
-      position: relative;
-    }
-    .deck-count {
-      background: rgba(0, 0, 0, 0.9);
-      border: 1px solid var(--gold);
-      color: var(--gold-light);
-      font-family: 'Cinzel', serif;
-      font-size: 14px;
-      font-weight: 700;
-      padding: 1px 6px;
-      border-radius: 8px;
-      z-index: 2;
-    }
-    .reborn-card {
-      width: 60px;
-      height: 88px;
-      border-radius: 5px;
-      background-size: cover;
-      background-position: center center;
-      border: 1px dashed var(--gold);
-      display: flex;
-      align-items: center;
-      justify-content: center;
-      box-shadow: 0 4px 10px rgba(0,0,0,0.8);
-      overflow: hidden;
-      position: relative;
-      transition: all 0.3s;
-    }
-    .horizontal { transform: rotate(90deg); margin: 6px 0; }
-    .reborn-text {
-      background: rgba(0, 0, 0, 0.85);
-      padding: 2px 5px;
-      font-size: 9px;
-      color: var(--gold-light);
-      border-radius: 4px;
-      font-weight: 700;
-      z-index: 2;
-    }
-
-    /* 手番思考タイマー表示 */
-    .turn-timer-box {
-      display: flex;
-      flex-direction: column;
-      align-items: center;
-      justify-content: center;
-      width: 48px;
-      height: 48px;
-      border-radius: 50%;
-      border: 2px solid var(--gold);
-      background: rgba(0,0,0,0.8);
-      box-shadow: 0 0 10px rgba(212, 175, 55, 0.4);
-    }
-    .timer-sec {
-      font-family: 'Cinzel', serif;
-      font-size: 18px;
-      font-weight: 900;
-      color: var(--gold-light);
-      line-height: 1;
-    }
-    .timer-label {
-      font-size: 7px;
-      color: #9ca3af;
-      margin-top: 1px;
-    }
-
-    .game-log-box {
-      width: 220px;
-      height: 72px;
-      background: rgba(8, 10, 14, 0.94);
-      border: 1px solid #374151;
-      border-radius: 6px;
-      padding: 5px 8px;
-      overflow-y: auto;
-      font-size: 11px;
-      display: flex;
-      flex-direction: column-reverse;
-    }
-    .log-entry { margin-bottom: 2px; line-height: 1.35; border-bottom: 1px solid rgba(255,255,255,0.06); }
-    .log-entry.important { color: var(--gold-light); font-weight: bold; }
-    .log-entry.danger { color: #f87171; font-weight: bold; }
-
-    /* 最下段：自分エリア */
-    .my-area {
-      background: rgba(14, 17, 23, 0.96);
-      border: 1px solid var(--border);
-      border-radius: 8px;
-      padding: 6px 12px 10px;
-      display: flex;
-      flex-direction: column;
-      align-items: center;
-      position: relative;
-      max-width: 640px;
-      width: 100%;
-      margin: 0 auto;
-    }
-    .player-info-bar {
-      display: flex;
-      align-items: center;
-      justify-content: space-between;
-      margin-bottom: 4px;
-      width: 100%;
-    }
-    .player-name { font-size: 13px; font-weight: 800; color: var(--gold-light); }
-    .status-badge-container { display: flex; gap: 6px; align-items: center; }
-    .player-badge { font-size: 11px; padding: 2px 7px; border-radius: 10px; background: #1f2937; }
-    .player-badge.active-turn { background: var(--gold); color: #000; font-weight: 800; }
-    .kenja-badge { background: #7c3aed; color: #fff; font-size: 10px; padding: 2px 6px; border-radius: 10px; font-weight: 700; }
-    .guard-badge { background: #1d4ed8; color: #fff; font-size: 10px; padding: 2px 6px; border-radius: 10px; font-weight: 700; }
-    
-    .hand-container {
-      display: flex;
-      gap: 16px;
-      justify-content: center;
-      min-height: 122px;
-      align-items: flex-end;
-      position: relative;
-    }
-
-    /* 2ステッププレイ確認バー */
-    .play-confirm-bar {
-      display: flex;
-      gap: 8px;
-      margin-top: 6px;
-      animation: fadeIn 0.2s ease;
-    }
-
-    .card-badge {
-      position: absolute;
-      top: 2px;
-      left: 2px;
-      background: rgba(0,0,0,0.85);
-      border: 1px solid var(--gold);
-      color: var(--gold-light);
-      font-family: 'Cinzel', serif;
-      font-weight: 700;
-      font-size: 11px;
-      padding: 1px 4px;
-      border-radius: 3px;
-      z-index: 2;
-    }
-    .card-mini .card-badge { font-size: 8px; padding: 0 2px; }
-
-    .card-center-label {
-      margin: auto;
-      text-align: center;
-      font-size: 14px;
-      font-weight: 800;
-      color: var(--gold-light);
-      text-shadow: 0 2px 4px rgba(0,0,0,0.9);
-      pointer-events: none;
-    }
-    .card-effect-sub {
-      font-size: 8px;
-      color: #cbd5e0;
-      margin-top: 2px;
-      font-weight: 500;
-    }
-
-    /* モーダル */
-    .modal-overlay {
-      position: fixed;
-      inset: 0;
-      background: rgba(0, 0, 0, 0.88);
-      display: flex;
-      align-items: center;
-      justify-content: center;
-      z-index: 999;
-      backdrop-filter: blur(4px);
-    }
-    .modal-content {
-      background: #111827;
-      border: 1px solid var(--border);
-      box-shadow: 0 0 30px rgba(212, 175, 55, 0.4);
-      border-radius: 8px;
-      padding: 18px;
-      max-width: 500px;
-      width: 92%;
-    }
-    .modal-body { margin: 12px 0; display: flex; flex-wrap: wrap; gap: 10px; justify-content: center; }
-    .modal-actions { display: flex; justify-content: flex-end; gap: 10px; margin-top: 12px; }
-    .rule-scroll { max-height: 55vh; overflow-y: auto; font-size: 13px; line-height: 1.6; padding-right: 6px; }
-    .rule-scroll section { margin-bottom: 14px; }
-    .rule-scroll h3 { color: var(--gold-light); margin-bottom: 4px; }
-    .card-rule-item { background: rgba(255,255,255,0.04); padding: 5px 8px; margin-bottom: 4px; border-left: 2px solid var(--gold); }
-
-    /* リザルト最終手札公開リスト */
-    .result-hand-list {
-      display: flex;
-      flex-direction: column;
-      gap: 8px;
-      margin: 14px 0;
-      max-height: 220px;
-      overflow-y: auto;
-      text-align: left;
-    }
-    .result-hand-row {
-      display: flex;
-      align-items: center;
-      justify-content: space-between;
-      background: rgba(255,255,255,0.05);
-      padding: 6px 12px;
-      border-radius: 4px;
-      border-left: 3px solid var(--gold);
-    }
-
-    /* タブ切り替えUI */
-    .tab-row {
-      display: flex;
       gap: 6px;
-      margin-bottom: 16px;
-      background: #090c10;
-      padding: 4px;
-      border-radius: 6px;
-      border: 1px solid #374151;
     }
-    .tab-btn {
-      flex: 1;
-      background: transparent;
-      border: 1px solid transparent;
-      color: #9ca3af;
-      font-family: 'Shippori Mincho', serif;
-      font-size: 13px;
+
+    .btn:hover:not(:disabled) {
+      border-color: var(--gold);
+      color: var(--gold-light);
+      box-shadow: 0 0 12px rgba(212, 175, 55, 0.25);
+      transform: translateY(-1px);
+    }
+
+    .btn:active:not(:disabled) {
+      transform: translateY(0);
+    }
+
+    .btn:disabled {
+      opacity: 0.45;
+      cursor: not-allowed;
+    }
+
+    .btn-primary {
+      background: linear-gradient(135deg, #b88c21, #d4af37);
+      color: #111;
+      border-color: var(--gold-light);
       font-weight: 700;
-      padding: 7px 10px;
-      border-radius: 4px;
+    }
+
+    .btn-primary:hover:not(:disabled) {
+      background: linear-gradient(135deg, #d4af37, #f3d778);
+      color: #000;
+    }
+
+    .btn-danger {
+      background: linear-gradient(135deg, #8b2020, #c0392b);
+      border-color: #e74c3c;
+      color: #fff;
+    }
+
+    /* メインコンテナ */
+    main {
+      flex: 1;
+      display: flex;
+      flex-direction: column;
+      max-width: 1100px;
+      width: 100%;
+      margin: 0 auto;
+      padding: 12px;
+      gap: 12px;
+      position: relative;
+    }
+
+    /* セットアップ画面 */
+    .setup-screen {
+      margin: auto;
+      max-width: 540px;
+      width: 100%;
+      background: var(--panel-bg);
+      border: 1px solid var(--panel-border);
+      border-radius: 14px;
+      padding: 28px 24px;
+      box-shadow: 0 20px 50px rgba(0, 0, 0, 0.75);
+      backdrop-filter: blur(12px);
+      text-align: center;
+    }
+
+    .setup-title {
+      font-family: 'Cinzel', serif;
+      font-size: 2.3rem;
+      color: var(--gold);
+      letter-spacing: 0.25em;
+      margin-bottom: 6px;
+    }
+
+    .setup-sub {
+      color: var(--text-muted);
+      font-size: 0.85rem;
+      margin-bottom: 24px;
+    }
+
+    .form-group {
+      text-align: left;
+      margin-bottom: 18px;
+    }
+
+    .form-label {
+      display: block;
+      font-size: 0.85rem;
+      color: var(--gold-light);
+      margin-bottom: 8px;
+      font-weight: 600;
+    }
+
+    .option-grid {
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(100px, 1fr));
+      gap: 8px;
+    }
+
+    .option-btn {
+      padding: 10px 8px;
+      background: rgba(255, 255, 255, 0.04);
+      border: 1px solid rgba(255, 255, 255, 0.15);
+      border-radius: 8px;
+      color: var(--text-main);
       cursor: pointer;
+      font-family: inherit;
+      font-size: 0.85rem;
       transition: all 0.2s;
     }
-    .tab-btn:hover { color: #fff; }
-    .tab-btn.active {
+
+    .option-btn.active {
       background: rgba(212, 175, 55, 0.2);
       border-color: var(--gold);
       color: var(--gold-light);
+      box-shadow: 0 0 12px rgba(212, 175, 55, 0.2);
     }
-    .mode-section { display: none; }
-    .mode-section.active { display: block; }
-    
-    .btn-select-group {
+
+    /* ゲームボード */
+    .game-board {
       display: flex;
-      gap: 6px;
-      width: 100%;
-    }
-    .btn-select-group .btn {
+      flex-direction: column;
       flex: 1;
-      padding: 8px 4px;
-      font-size: 11px;
+      gap: 12px;
+      justify-content: space-between;
     }
-    .btn-select-group .btn.active {
-      background: rgba(212, 175, 55, 0.25);
+
+    /* 相手プレイヤーエリア */
+    .opponents-row {
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(220px, 1fr));
+      gap: 10px;
+    }
+
+    .player-card-panel {
+      background: var(--panel-bg);
+      border: 1px solid rgba(255, 255, 255, 0.12);
+      border-radius: 10px;
+      padding: 10px 12px;
+      transition: all 0.25s ease;
+      position: relative;
+      display: flex;
+      flex-direction: column;
+      gap: 8px;
+    }
+
+    .player-card-panel.active-turn {
       border-color: var(--gold);
+      box-shadow: 0 0 18px rgba(212, 175, 55, 0.28);
+    }
+
+    .player-card-panel.targetable {
+      cursor: pointer;
+      border-color: #ff6b6b;
+      box-shadow: 0 0 20px rgba(255, 107, 107, 0.45);
+      animation: pulseTarget 1.4s infinite;
+    }
+
+    .player-card-panel.eliminated {
+      opacity: 0.52;
+      filter: grayscale(0.75);
+      border-color: rgba(217, 67, 67, 0.35);
+    }
+
+    @keyframes pulseTarget {
+      0%, 100% { transform: scale(1); }
+      50% { transform: scale(1.02); }
+    }
+
+    .player-header {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      gap: 6px;
+    }
+
+    .player-name {
+      font-weight: 700;
+      font-size: 0.95rem;
+      display: flex;
+      align-items: center;
+      gap: 6px;
+    }
+
+    .badges {
+      display: flex;
+      gap: 4px;
+      flex-wrap: wrap;
+    }
+
+    .badge {
+      font-size: 0.68rem;
+      padding: 2px 6px;
+      border-radius: 4px;
+      font-weight: 700;
+      letter-spacing: 0.03em;
+    }
+
+    .badge-turn { background: var(--gold); color: #111; }
+    .badge-shield { background: rgba(59, 168, 118, 0.25); color: #6be0aa; border: 1px solid #3ba876; }
+    .badge-sage { background: rgba(91, 141, 239, 0.25); color: #8cb4ff; border: 1px solid #5b8def; }
+    .badge-dead { background: rgba(217, 67, 67, 0.25); color: #ff8a8a; border: 1px solid #d94343; }
+
+    .opponent-body {
+      display: flex;
+      align-items: center;
+      gap: 10px;
+    }
+
+    .mini-hand-area {
+      display: flex;
+      gap: 4px;
+      flex-shrink: 0;
+    }
+
+    .discard-strip {
+      display: flex;
+      gap: 4px;
+      flex-wrap: wrap;
+      align-items: center;
+      min-height: 52px;
+      flex: 1;
+      padding: 4px;
+      background: rgba(0, 0, 0, 0.28);
+      border-radius: 6px;
+    }
+
+    .discard-empty {
+      font-size: 0.7rem;
+      color: rgba(255, 255, 255, 0.25);
+      margin: auto;
+    }
+
+    /* 中央テーブルエリア */
+    .center-table {
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      gap: 24px;
+      padding: 12px 16px;
+      background: rgba(12, 15, 22, 0.72);
+      border: 1px solid var(--panel-border);
+      border-radius: 12px;
+      backdrop-filter: blur(6px);
+      flex-wrap: wrap;
+    }
+
+    .deck-zone {
+      display: flex;
+      align-items: center;
+      gap: 20px;
+    }
+
+    .pile-box {
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      gap: 5px;
+      position: relative;
+    }
+
+    .pile-label {
+      font-size: 0.72rem;
+      color: var(--text-muted);
+      letter-spacing: 0.05em;
+    }
+
+    .deck-count-badge {
+      position: absolute;
+      top: -6px;
+      right: -8px;
+      background: var(--gold);
+      color: #111;
+      font-weight: 800;
+      font-size: 0.85rem;
+      width: 26px;
+      height: 26px;
+      border-radius: 50%;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      box-shadow: 0 2px 6px rgba(0, 0, 0, 0.6);
+      z-index: 3;
+    }
+
+    .reincarnation-wrapper {
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      width: 76px;
+      height: 76px;
+    }
+
+    .reincarnation-card {
+      transform: rotate(90deg);
+      transition: all 0.4s;
+    }
+
+    .reincarnation-used {
+      opacity: 0.22;
+      filter: grayscale(1);
+    }
+
+    .status-banner {
+      flex: 1;
+      min-width: 240px;
+      display: flex;
+      flex-direction: column;
+      gap: 6px;
+    }
+
+    .phase-prompt {
+      font-size: 1rem;
+      font-weight: 700;
       color: var(--gold-light);
+      line-height: 1.4;
+    }
+
+    .last-action-box {
+      font-size: 0.82rem;
+      color: #d6d2c9;
+      background: rgba(255, 255, 255, 0.05);
+      border-left: 3px solid var(--gold);
+      padding: 6px 10px;
+      border-radius: 0 6px 6px 0;
+      min-height: 36px;
+      display: flex;
+      align-items: center;
+    }
+
+    /* 自分のプレイヤーエリア */
+    .self-panel {
+      background: var(--panel-bg);
+      border: 1px solid var(--panel-border);
+      border-radius: 12px;
+      padding: 12px 16px;
+      display: flex;
+      flex-direction: column;
+      gap: 10px;
+    }
+
+    .self-panel.active-turn {
+      box-shadow: 0 0 24px rgba(212, 175, 55, 0.2);
+      border-color: var(--gold);
+    }
+
+    .self-content {
+      display: flex;
+      align-items: flex-end;
+      justify-content: space-between;
+      gap: 16px;
+      flex-wrap: wrap;
+    }
+
+    .self-hand {
+      display: flex;
+      gap: 14px;
+      align-items: center;
+      justify-content: center;
+      flex: 1;
+      min-height: 168px;
+    }
+
+    .self-discards-box {
+      flex: 1;
+      min-width: 220px;
+      display: flex;
+      flex-direction: column;
+      gap: 4px;
+    }
+
+    .self-discards-title {
+      font-size: 0.75rem;
+      color: var(--text-muted);
+    }
+
+    /* カード共通スタイル */
+    .card {
+      position: relative;
+      border-radius: 8px;
+      overflow: hidden;
+      background: #1a1d26;
+      border: 1px solid rgba(212, 175, 55, 0.45);
+      box-shadow: 0 6px 16px rgba(0, 0, 0, 0.6);
+      transition: transform 0.2s ease, box-shadow 0.2s ease, border-color 0.2s ease;
+      flex-shrink: 0;
+    }
+
+    .card img {
+      width: 100%;
+      height: 100%;
+      object-fit: cover;
+      display: block;
+    }
+
+    .card-size-lg {
+      width: 118px;
+      height: 166px;
+    }
+
+    .card-size-md {
+      width: 84px;
+      height: 118px;
+    }
+
+    .card-size-sm {
+      width: 48px;
+      height: 68px;
+      border-radius: 5px;
+    }
+
+    .card-size-xs {
+      width: 36px;
+      height: 50px;
+      border-radius: 4px;
+    }
+
+    .card-clickable {
+      cursor: pointer;
+    }
+
+    .card-clickable:hover {
+      transform: translateY(-8px) scale(1.03);
+      border-color: var(--gold-light);
+      box-shadow: 0 12px 24px rgba(212, 175, 55, 0.35);
+      z-index: 5;
+    }
+
+    .card-disabled {
+      opacity: 0.55;
+      cursor: not-allowed;
+      filter: grayscale(0.4);
+    }
+
+    .card-overlay-label {
+      position: absolute;
+      bottom: 0;
+      left: 0;
+      right: 0;
+      background: linear-gradient(transparent, rgba(0, 0, 0, 0.92) 40%);
+      padding: 14px 4px 4px;
+      text-align: center;
+      pointer-events: none;
+    }
+
+    .card-size-sm .card-overlay-label {
+      padding: 6px 2px 2px;
+    }
+
+    .card-rank-badge {
+      position: absolute;
+      top: 4px;
+      left: 4px;
+      background: rgba(12, 14, 20, 0.85);
+      border: 1px solid var(--gold);
+      color: var(--gold-light);
+      font-family: 'Cinzel', serif;
+      font-weight: 800;
+      font-size: 0.78rem;
+      width: 22px;
+      height: 22px;
+      border-radius: 50%;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      z-index: 2;
+    }
+
+    .card-size-sm .card-rank-badge {
+      width: 17px;
+      height: 17px;
+      font-size: 0.65rem;
+      top: 2px;
+      left: 2px;
+    }
+
+    .card-name-txt {
+      font-size: 0.76rem;
+      font-weight: 700;
+      color: #fff;
+      line-height: 1.1;
+    }
+
+    .card-sub-txt {
+      font-size: 0.62rem;
+      color: var(--gold-light);
+    }
+
+    .card-size-sm .card-name-txt { font-size: 0.58rem; }
+    .card-size-sm .card-sub-txt { display: none; }
+
+    .unplayable-tag {
+      position: absolute;
+      top: 6px;
+      right: 6px;
+      background: rgba(217, 67, 67, 0.9);
+      color: #fff;
+      font-size: 0.6rem;
+      padding: 2px 5px;
+      border-radius: 3px;
+      font-weight: 700;
+      z-index: 2;
+    }
+
+    /* CSSフォールバック（画像未ロード時用） */
+    .card-fallback {
+      width: 100%;
+      height: 100%;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      background: radial-gradient(circle at top, #2c3242, #12151e);
+      color: var(--gold-light);
+      padding: 6px;
+      text-align: center;
+    }
+
+    .card-fallback-rank {
+      font-family: 'Cinzel', serif;
+      font-size: 1.6rem;
       font-weight: 800;
     }
-    .cpu-badge {
-      background: #0284c7;
-      color: #fff;
-      font-size: 9px;
-      padding: 1px 5px;
-      border-radius: 8px;
-      font-weight: 700;
-      margin-left: 4px;
+
+    .card-size-sm .card-fallback-rank { font-size: 1rem; }
+
+    .card-back-fallback {
+      width: 100%;
+      height: 100%;
+      background: repeating-linear-gradient(
+        45deg,
+        #161b26,
+        #161b26 6px,
+        #1e2534 6px,
+        #1e2534 12px
+      );
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      font-family: 'Cinzel', serif;
+      color: var(--gold);
+      font-size: 0.75rem;
+      letter-spacing: 0.1em;
+    }
+
+    /* モーダル・オーバーレイ */
+    .modal-backdrop {
+      position: fixed;
+      inset: 0;
+      background: rgba(4, 6, 10, 0.84);
+      backdrop-filter: blur(6px);
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      z-index: 100;
+      padding: 16px;
+      animation: fadeIn 0.2s ease;
     }
 
     @keyframes fadeIn {
-      from { opacity: 0; transform: translateY(4px); }
-      to { opacity: 1; transform: translateY(0); }
+      from { opacity: 0; }
+      to { opacity: 1; }
+    }
+
+    .modal-box {
+      background: #141822;
+      border: 1px solid var(--gold);
+      border-radius: 14px;
+      max-width: 560px;
+      width: 100%;
+      max-height: 90vh;
+      overflow-y: auto;
+      padding: 22px;
+      box-shadow: 0 20px 60px rgba(0, 0, 0, 0.85);
+      display: flex;
+      flex-direction: column;
+      gap: 16px;
+      text-align: center;
+    }
+
+    .modal-box.wide {
+      max-width: 820px;
+    }
+
+    .modal-title {
+      font-size: 1.25rem;
+      font-weight: 700;
+      color: var(--gold-light);
+      border-bottom: 1px solid rgba(212, 175, 55, 0.25);
+      padding-bottom: 10px;
+    }
+
+    .modal-desc {
+      font-size: 0.92rem;
+      line-height: 1.6;
+      color: var(--text-main);
+    }
+
+    .modal-cards-row {
+      display: flex;
+      justify-content: center;
+      gap: 16px;
+      flex-wrap: wrap;
+      padding: 6px 0;
+    }
+
+    .guess-grid {
+      display: grid;
+      grid-template-columns: repeat(2, 1fr);
+      gap: 8px;
+    }
+
+    .guess-btn {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      padding: 8px 10px;
+      background: rgba(255, 255, 255, 0.05);
+      border: 1px solid rgba(255, 255, 255, 0.16);
+      border-radius: 8px;
+      color: var(--text-main);
+      cursor: pointer;
+      font-family: inherit;
+      text-align: left;
+      transition: all 0.15s;
+    }
+
+    .guess-btn:hover {
+      border-color: var(--gold);
+      background: rgba(212, 175, 55, 0.15);
+    }
+
+    .guess-num {
+      font-family: 'Cinzel', serif;
+      font-weight: 800;
+      color: var(--gold);
+      width: 24px;
+      text-align: center;
+    }
+
+    /* パス画面 */
+    .pass-screen {
+      position: fixed;
+      inset: 0;
+      background: #0a0c10;
+      z-index: 90;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      gap: 20px;
+      padding: 24px;
+      text-align: center;
+    }
+
+    /* 効果確認＆ログ引き出し */
+    .card-detail-toast {
+      font-size: 0.78rem;
+      color: var(--text-muted);
+      text-align: center;
+      min-height: 1.2em;
+    }
+
+    .log-list {
+      text-align: left;
+      max-height: 360px;
+      overflow-y: auto;
+      display: flex;
+      flex-direction: column;
+      gap: 6px;
+      font-size: 0.84rem;
+    }
+
+    .log-item {
+      padding: 6px 10px;
+      background: rgba(255, 255, 255, 0.04);
+      border-radius: 6px;
+      border-left: 2px solid rgba(212, 175, 55, 0.4);
+      line-height: 1.45;
+    }
+
+    .log-item.important {
+      border-left-color: var(--danger);
+      background: rgba(217, 67, 67, 0.1);
+    }
+
+    .log-item.reborn {
+      border-left-color: var(--gold);
+      background: rgba(212, 175, 55, 0.12);
+    }
+
+    /* カード一覧図鑑 */
+    .catalog-grid {
+      display: grid;
+      grid-template-columns: repeat(auto-fill, minmax(230px, 1fr));
+      gap: 10px;
+      text-align: left;
+    }
+
+    .catalog-item {
+      display: flex;
+      gap: 10px;
+      background: rgba(255, 255, 255, 0.04);
+      border: 1px solid rgba(255, 255, 255, 0.12);
+      border-radius: 8px;
+      padding: 8px;
+    }
+
+    .catalog-info {
+      font-size: 0.75rem;
+      line-height: 1.45;
+      color: #d8d4ca;
+    }
+
+    .catalog-title {
+      font-weight: 700;
+      color: var(--gold-light);
+      font-size: 0.85rem;
+      margin-bottom: 3px;
+    }
+
+    /* リザルト画面 */
+    .result-players {
+      display: flex;
+      flex-direction: column;
+      gap: 10px;
+    }
+
+    .result-row {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      padding: 10px 14px;
+      background: rgba(255, 255, 255, 0.05);
+      border-radius: 8px;
+      border: 1px solid rgba(255, 255, 255, 0.1);
+    }
+
+    .result-row.winner {
+      border-color: var(--gold);
+      background: rgba(212, 175, 55, 0.15);
+    }
+
+    /* モバイル調整 */
+    @media (max-width: 640px) {
+      header { padding: 8px 12px; }
+      .brand h1 { font-size: 1.2rem; }
+      .brand span { display: none; }
+      .btn { padding: 6px 10px; font-size: 0.78rem; }
+      .card-size-lg { width: 104px; height: 146px; }
+      .center-table { gap: 12px; padding: 10px; }
+      .opponents-row { grid-template-columns: 1fr; }
+      .guess-grid { grid-template-columns: 1fr; }
     }
   </style>
 </head>
 <body>
-  <div id="app">
-    <header class="header">
-      <div class="logo" id="headerHomeBtn" title="ホームに戻る">XENO</div>
-      <div class="header-actions">
-        <button id="endGameBtn" class="btn btn-danger hidden" title="試合を強制終了して待機部屋/ロビーに戻る">🏳️ 中断</button>
-        <button id="soundToggleBtn" class="btn btn-secondary">🔊</button>
-        <button id="ruleBtn" class="btn btn-secondary">📜 ルール</button>
-      </div>
-    </header>
 
-    <!-- ロビー画面 -->
-    <div id="lobbyScreen" class="screen">
-      <div class="lobby-card">
-        <h1 class="title">XENO</h1>
-
-        <div class="input-group">
-          <label>あなたのプレイヤー名（自動保存）</label>
-          <input type="text" id="playerNameInput" maxlength="10" placeholder="名前を入力">
-        </div>
-
-        <!-- モード選択タブ -->
-        <div class="tab-row">
-          <button type="button" class="tab-btn active" id="tabAiBtn">🤖 AIと対戦</button>
-          <button type="button" class="tab-btn" id="tabOnlineBtn">🌐 マルチプレイ</button>
-        </div>
-
-        <!-- AI対戦セクション -->
-        <div id="aiModeSection" class="mode-section active">
-          <div class="input-group">
-            <label>対戦人数</label>
-            <div class="btn-select-group" id="playerCountGroup">
-              <button type="button" class="btn btn-secondary active" data-count="2">2人 (タイマン)</button>
-              <button type="button" class="btn btn-secondary" data-count="3">3人</button>
-              <button type="button" class="btn btn-secondary" data-count="4">4人</button>
-            </div>
-          </div>
-
-          <div class="input-group">
-            <label>CPU難易度</label>
-            <div class="btn-select-group" id="difficultyGroup">
-              <button type="button" class="btn btn-secondary active" data-diff="normal">ノーマル</button>
-              <button type="button" class="btn btn-secondary" data-diff="hard">手強い (Hard)</button>
-            </div>
-          </div>
-
-          <div class="btn-row">
-            <button id="startAiBtn" class="btn btn-gold">AI対戦を開始する</button>
-          </div>
-        </div>
-
-        <!-- オンラインセクション -->
-        <div id="onlineModeSection" class="mode-section">
-          <div class="input-group">
-            <label>合言葉（ルームID）</label>
-            <input type="text" id="customRoomIdInput" placeholder="例: 1124" value="1124">
-          </div>
-
-          <div class="btn-row">
-            <button id="createRoomBtn" class="btn btn-gold">部屋に入る / 作成</button>
-          </div>
-          <p style="font-size:11px; color:#9ca3af; text-align:center; margin-top:10px;">
-            ※同じ合言葉を入力したプレイヤーと最大4人までリアルタイム通信対戦ができます。
-          </p>
-        </div>
-      </div>
-    </div>
-
-    <!-- 待機ルーム画面 -->
-    <div id="waitingScreen" class="screen hidden">
-      <div class="lobby-card">
-        <div style="display:flex; justify-content:space-between; align-items:center; margin-bottom:10px;">
-          <h2 style="color:var(--gold-light); font-size:18px; font-weight:800;">対戦待機ルーム</h2>
-          <button id="leaveRoomBtn" class="btn btn-secondary" style="font-size:11px; padding:3px 8px;">🚪 退出</button>
-        </div>
-        
-        <div class="room-id-box">
-          <div>
-            <div style="font-size:11px; color:#9ca3af;">合言葉</div>
-            <strong id="displayRoomId" style="color:var(--gold-light); font-family:'Cinzel'; font-size:22px;">------</strong>
-          </div>
-          <button id="copyInviteUrlBtn" class="btn btn-secondary" style="font-size:12px; padding:6px 12px;">🔗 招待URL</button>
-        </div>
-
-        <h3 style="font-size:13px; font-weight:700; color:#9ca3af;">参加者 (<span id="playerCount">1</span>/4)</h3>
-        <ul id="memberList" class="member-list"></ul>
-
-        <div class="btn-row" id="hostActionRow">
-          <button id="startGameBtn" class="btn btn-gold" disabled>ゲームを開始する (2〜4人)</button>
-        </div>
-        <div id="guestWaitMsg" class="hidden" style="text-align:center; color:#9ca3af; font-size:13px; margin-top:12px;">
-          ホストがゲームを開始するのをお待ちください...
-        </div>
-      </div>
-    </div>
-
-    <!-- メインゲーム画面 -->
-    <div id="gameScreen" class="screen hidden">
-      <div class="playmat" id="playmat">
-        <div class="opponents-bar" id="opponentsBar"></div>
-
-        <!-- 推理アシスト：残りカードカウンター -->
-        <div class="card-tracker-bar" id="cardTrackerBar">
-          <span class="tracker-title" id="trackerTitleHelp" title="クリックでカード一覧・効果を確認">未公開札ℹ️</span>
-          <div class="tracker-items" id="trackerItems"></div>
-        </div>
-
-        <!-- 相手捨て札ゾーン（改修：正位置で読みやすく配置） -->
-        <div class="field-zone">
-          <div class="field-players-container" id="oppFieldContainer"></div>
-        </div>
-
-        <div class="center-table">
-          <div class="deck-zone">
-            <div class="deck-wrapper">
-              <div class="deck-card card-back" id="deckVisual">
-                <div class="deck-count" id="deckCountText">15</div>
-              </div>
-              <span class="zone-label">山札</span>
-            </div>
-            <div class="reborn-wrapper">
-              <div class="reborn-card card-back horizontal" id="rebornCard">
-                <span class="reborn-text" id="rebornText">転生札</span>
-              </div>
-              <span class="zone-label">転生札</span>
-            </div>
-          </div>
-          
-          <!-- 手番タイマー -->
-          <div class="turn-timer-box" id="turnTimerBox">
-            <span class="timer-sec" id="turnTimerSec">45</span>
-            <span class="timer-label">TIME</span>
-          </div>
-
-          <div class="game-log-box" id="logBox"></div>
-        </div>
-
-        <!-- 自分の捨て札ゾーン -->
-        <div class="field-zone">
-          <div class="player-discard-lane">
-            <div class="lane-label">あなたの捨て札</div>
-            <div class="lane-cards" id="myDiscardLane"></div>
-          </div>
-        </div>
-
-        <!-- 最下段：自分エリア -->
-        <div class="my-area">
-          <div class="player-info-bar">
-            <span class="player-name" id="myPlayerName">自分</span>
-            <div class="status-badge-container">
-              <span class="kenja-badge hidden" id="myKenjaBadge">🔮 賢者予約</span>
-              <span class="player-badge" id="myStatusBadge">待機中</span>
-              <span class="guard-badge hidden" id="myGuardBadge">🛡️ 守護</span>
-            </div>
-          </div>
-          <div class="hand-container" id="myHand"></div>
-          
-          <!-- 2ステッププレイ確認バー（誤タップ防止） -->
-          <div class="play-confirm-bar hidden" id="playConfirmBar">
-            <button id="confirmPlayBtn" class="btn btn-gold">このカードを出す</button>
-            <button id="cancelSelectBtn" class="btn btn-secondary">キャンセル</button>
-          </div>
-        </div>
-      </div>
-    </div>
-
-    <!-- 汎用アクションモーダル -->
-    <div id="actionModal" class="modal-overlay hidden">
-      <div class="modal-content">
-        <h3 id="modalTitle" style="color:var(--gold-light);">アクション</h3>
-        <p id="modalDesc" style="font-size:13px; color:#cbd5e0; margin-top:4px;">対象を選択してください</p>
-        <div id="modalBody" class="modal-body"></div>
-        <div class="modal-actions" id="modalActions"></div>
-      </div>
-    </div>
-
-    <!-- 貴族：決闘モーダル（当事者間のみ開示） -->
-    <div id="duelModal" class="modal-overlay hidden">
-      <div class="modal-content" style="text-align:center;">
-        <h2 style="color:var(--gold-light); margin-bottom:8px;">⚔️ 貴族の決闘 ⚔️</h2>
-        <p id="duelDesc" style="font-size:13px; color:#cbd5e0; margin-bottom:15px;"></p>
-        <div id="duelCards" style="display:flex; justify-content:center; gap:15px; margin:15px 0;"></div>
-        <div id="duelResultText" style="font-size:14px; font-weight:bold; color:var(--gold); margin-bottom:12px;"></div>
-        <button id="closeDuelBtn" class="btn btn-gold">確認</button>
-      </div>
-    </div>
-
-    <!-- 占師：透視モーダル（手番停止・確認まで同期） -->
-    <div id="clairvoyanceModal" class="modal-overlay hidden">
-      <div class="modal-content" style="text-align:center;">
-        <h2 style="color:var(--gold-light); margin-bottom:8px;">🔮 占師：透視結果 🔮</h2>
-        <p id="clairvoyanceDesc" style="font-size:13px; color:#cbd5e0; margin-bottom:15px;"></p>
-        <div id="clairvoyanceCards" style="display:flex; justify-content:center; gap:15px; margin:15px 0;"></div>
-        <p style="font-size:11px; color:#9ca3af; margin-bottom:12px;">※この結果はあなたにだけ見えています。</p>
-        <button id="closeClairvoyanceBtn" class="btn btn-gold">確認して手番を終える</button>
-      </div>
-    </div>
-
-    <!-- 精霊：交換通知モーダル（手番停止・確認まで同期） -->
-    <div id="swapNoticeModal" class="modal-overlay hidden">
-      <div class="modal-content" style="text-align:center;">
-        <h2 style="color:var(--gold-light); margin-bottom:8px;">🕊️ 精霊：手札交換 🕊️</h2>
-        <p id="swapNoticeDesc" style="font-size:13px; color:#cbd5e0; margin-bottom:15px;"></p>
-        <div id="swapReceivedCardBox" style="display:flex; justify-content:center; margin:15px 0;"></div>
-        <button id="closeSwapBtn" class="btn btn-gold">手札を受け取る</button>
-      </div>
-    </div>
-
-    <!-- 死神：対象者への通知モーダル -->
-    <div id="reaperNoticeModal" class="modal-overlay hidden">
-      <div class="modal-content" style="text-align:center;">
-        <h2 style="color:var(--gold-light); margin-bottom:8px;">💀 死神：疫病の宣告 💀</h2>
-        <p id="reaperNoticeDesc" style="font-size:13px; color:#cbd5e0; margin-bottom:15px;"></p>
-        <div style="font-size:12px; color:var(--danger); font-weight:bold; margin-bottom:6px;">【捨てさせられたカード】</div>
-        <div id="reaperDiscardedCardBox" style="display:flex; justify-content:center; margin-bottom:14px;"></div>
-        <div style="font-size:12px; color:var(--success); font-weight:bold; margin-bottom:6px;">【手元に残ったカード】</div>
-        <div id="reaperRemainingCardBox" style="display:flex; justify-content:center; margin-bottom:15px;"></div>
-        <button id="closeReaperNoticeBtn" class="btn btn-gold">確認</button>
-      </div>
-    </div>
-
-    <!-- ゲーム終了モーダル -->
-    <div id="gameOverModal" class="modal-overlay hidden">
-      <div class="modal-content" style="text-align:center;">
-        <h2 id="gameOverTitle" style="color:var(--gold-light); font-size:22px; margin-bottom:10px;">勝負あり！</h2>
-        <p id="gameOverDesc" style="font-size:14px; color:#cbd5e0; margin:10px 0;"></p>
-        
-        <!-- 全員の最終手札公開ボックス -->
-        <div style="font-size:12px; color:var(--gold-light); font-weight:bold; margin-top:10px;">【全プレイヤーの最終手札公開】</div>
-        <div class="result-hand-list" id="finalHandsList"></div>
-
-        <div id="rebornRevealBox" style="margin:12px 0; font-size:13px; color:#9ca3af;"></div>
-        
-        <div id="autoReturnTimer" style="font-size:12px; color:var(--gold-light); margin:12px 0;">
-          ⏳ <span id="countdownSec">7</span> 秒後に待機部屋へ戻ります...
-        </div>
-
-        <div class="btn-row" id="gameOverOnlineRow" style="margin-top:10px;">
-          <button id="returnToWaitingBtn" class="btn btn-gold">今すぐ待機部屋に戻る</button>
-        </div>
-        <div class="btn-row hidden" id="gameOverAiRow" style="margin-top:10px;">
-          <button id="rematchAiBtn" class="btn btn-gold">🎮 もう一度遊ぶ</button>
-          <button id="exitToLobbyBtn" class="btn btn-secondary">🏠 ロビーに戻る</button>
-        </div>
-      </div>
-    </div>
-
-    <!-- ルール解説モーダル -->
-    <div id="ruleModal" class="modal-overlay hidden">
-      <div class="modal-content" style="max-width:650px;">
-        <h2 style="color:var(--gold); margin-bottom:10px;">XENO 公式ルール解説</h2>
-        <div class="rule-scroll">
-          <section>
-            <h3>■ 概要と勝利条件</h3>
-            <p>全18枚。各プレイヤーに1枚配り、1枚を裏向きで「転生札」として除外してスタート。山札から1枚引いて手札2枚から1枚を出して効果を発動します。</p>
-            <p><strong>勝利条件：</strong> 他プレイヤー全員を脱落させるか、手番終了時に山札が尽きた時点で最も数字が大きいカードを持っていた人の勝利。</p>
-          </section>
-          <section>
-            <h3>■ XENOの黄金律</h3>
-            <p>・効果が発動するのは自分の番のみ。他の効果で捨てられた場合や最後の数字比べでは効果は発動しません。</p>
-            <p>・皇帝・死神・少年の効果で山札からカードを引く際、山札が0枚であれば効果は発動せず、そのままゲーム終了となります。</p>
-          </section>
-          <section>
-            <h3>■ カード効果（RANK 1 〜 10）</h3>
-            <div class="card-rule-item"><strong>【1】少年 (革命) ×2:</strong> 1枚目は効果なし。場に2枚目が出た時、相手1人を公開処刑する（英雄は転生可）。</div>
-            <div class="card-rule-item"><strong>【2】兵士 (捜査) ×2:</strong> 相手1人とカード名を宣言。的中なら脱落（英雄は転生）。※兵士(2)自身も宣言可！</div>
-            <div class="card-rule-item"><strong>【3】占師 (透視) ×2:</strong> 相手1人の手札を見る（自分だけに表示）。</div>
-            <div class="card-rule-item"><strong>【4】乙女 (守護) ×2:</strong> 次の自分の手番まで相手のカード効果を受けない。</div>
-            <div class="card-rule-item"><strong>【5】死神 (疫病) ×2:</strong> 相手に1枚引かせシャッフル。使用者が裏向きの2枚から1枚選んで捨てさせる（英雄は転生）。</div>
-            <div class="card-rule-item"><strong>【6】貴族 (対決) ×2:</strong> 相手1人と密かに手札を見せ合い、数字の小さい方が脱落（同数は両者脱落）。</div>
-            <div class="card-rule-item"><strong>【7】賢者 (選択) ×2:</strong> 次の自分の手番で山札から3枚引いて好きな1枚を選び、残りを山札へ戻す。※効果発動後に転生しても次回発動可能！</div>
-            <div class="card-rule-item"><strong>【8】精霊 (交換) ×2:</strong> 相手1人と手札を交換する。</div>
-            <div class="card-rule-item"><strong>【9】皇帝 (公開処刑) ×1:</strong> 相手に1枚引かせ2枚とも公開。1枚処刑。※英雄を処刑した場合は転生不可で即脱落！</div>
-            <div class="card-rule-item"><strong>【10】英雄 (潜伏・転生) ×1:</strong> 出せない。皇帝以外で捨てられたら手札をすべて捨てて転生札で復活。</div>
-          </section>
-        </div>
-        <button id="closeRuleBtn" class="btn btn-secondary" style="margin-top:10px;">閉じる</button>
-      </div>
-    </div>
+<header>
+  <div class="brand">
+    <h1>XENO</h1>
+    <span>- 18枚の心理戦 -</span>
   </div>
-
-  <script>
-    /* ==========================================================================
-       SoundEngine: Web Audio API によるリッチな効果音
-       ========================================================================== */
-    class SoundEngine {
-      constructor() { this.ctx = null; this.enabled = true; }
-      init() {
-        if (!this.ctx) {
-          const AudioCtx = window.AudioContext || window.webkitAudioContext;
-          if (AudioCtx) this.ctx = new AudioCtx();
-        }
-      }
-      playTone(freq, type, duration, gainVal = 0.15) {
-        if (!this.enabled || !this.ctx) return;
-        try {
-          const osc = this.ctx.createOscillator(), gain = this.ctx.createGain();
-          osc.type = type;
-          osc.frequency.setValueAtTime(freq, this.ctx.currentTime);
-          gain.gain.setValueAtTime(gainVal, this.ctx.currentTime);
-          gain.gain.exponentialRampToValueAtTime(0.001, this.ctx.currentTime + duration);
-          osc.connect(gain); gain.connect(this.ctx.destination);
-          osc.start(); osc.stop(this.ctx.currentTime + duration);
-        } catch(e){}
-      }
-      playDraw() {
-        if (!this.enabled || !this.ctx) return;
-        try {
-          const osc = this.ctx.createOscillator(), gain = this.ctx.createGain();
-          osc.frequency.setValueAtTime(260, this.ctx.currentTime);
-          osc.frequency.exponentialRampToValueAtTime(540, this.ctx.currentTime + 0.09);
-          gain.gain.setValueAtTime(0.12, this.ctx.currentTime);
-          gain.gain.linearRampToValueAtTime(0.01, this.ctx.currentTime + 0.09);
-          osc.connect(gain); gain.connect(this.ctx.destination);
-          osc.start(); osc.stop(this.ctx.currentTime + 0.09);
-        } catch(e){}
-      }
-      playMyTurn() {
-        if (!this.enabled || !this.ctx) return;
-        const now = this.ctx.currentTime;
-        [523.25, 659.25, 783.99].forEach((f, i) => {
-          try {
-            const osc = this.ctx.createOscillator(), gain = this.ctx.createGain();
-            osc.frequency.value = f;
-            gain.gain.setValueAtTime(0.12, now + i * 0.08);
-            gain.gain.linearRampToValueAtTime(0.01, now + i * 0.08 + 0.2);
-            osc.connect(gain); gain.connect(this.ctx.destination);
-            osc.start(now + i * 0.08); osc.stop(now + i * 0.08 + 0.2);
-          } catch(e){}
-        });
-      }
-      playPlayCard() {
-        if (!this.enabled || !this.ctx) return;
-        try {
-          const osc = this.ctx.createOscillator(), gain = this.ctx.createGain();
-          osc.frequency.setValueAtTime(440, this.ctx.currentTime);
-          osc.frequency.exponentialRampToValueAtTime(220, this.ctx.currentTime + 0.12);
-          gain.gain.setValueAtTime(0.18, this.ctx.currentTime);
-          gain.gain.linearRampToValueAtTime(0.01, this.ctx.currentTime + 0.12);
-          osc.connect(gain); gain.connect(this.ctx.destination);
-          osc.start(); osc.stop(this.ctx.currentTime + 0.12);
-        } catch(e){}
-      }
-      playExecute() {
-        if (!this.enabled || !this.ctx) return;
-        try {
-          const osc = this.ctx.createOscillator(), gain = this.ctx.createGain();
-          osc.type = "sawtooth";
-          osc.frequency.setValueAtTime(140, this.ctx.currentTime);
-          osc.frequency.exponentialRampToValueAtTime(35, this.ctx.currentTime + 0.35);
-          gain.gain.setValueAtTime(0.28, this.ctx.currentTime);
-          gain.gain.linearRampToValueAtTime(0.01, this.ctx.currentTime + 0.35);
-          osc.connect(gain); gain.connect(this.ctx.destination);
-          osc.start(); osc.stop(this.ctx.currentTime + 0.35);
-        } catch(e){}
-      }
-      playReborn() {
-        if (!this.enabled || !this.ctx) return;
-        const now = this.ctx.currentTime;
-        [440, 554.37, 659.25, 880, 1108.73].forEach((f, i) => {
-          try {
-            const osc = this.ctx.createOscillator(), gain = this.ctx.createGain();
-            osc.type = "triangle";
-            osc.frequency.value = f;
-            gain.gain.setValueAtTime(0.18, now + i * 0.09);
-            gain.gain.linearRampToValueAtTime(0.01, now + i * 0.09 + 0.3);
-            osc.connect(gain); gain.connect(this.ctx.destination);
-            osc.start(now + i * 0.09); osc.stop(now + i * 0.09 + 0.3);
-          } catch(e){}
-        });
-      }
-      playWin() {
-        if (!this.enabled || !this.ctx) return;
-        const now = this.ctx.currentTime;
-        [523.25, 659.25, 783.99, 1046.50].forEach((f, i) => {
-          try {
-            const osc = this.ctx.createOscillator(), gain = this.ctx.createGain();
-            osc.frequency.value = f;
-            gain.gain.setValueAtTime(0.18, now + i * 0.1);
-            gain.gain.linearRampToValueAtTime(0.01, now + i * 0.1 + 0.45);
-            osc.connect(gain); gain.connect(this.ctx.destination);
-            osc.start(now + i * 0.1); osc.stop(now + i * 0.1 + 0.45);
-          } catch(e){}
-        });
-      }
-    }
-    const sounds = new SoundEngine();
-
-    function getAssetUrl(filename) {
-      return new URL(filename, window.location.href).href;
-    }
-
-    const CARDS = {
-      1: { rank: 1, name: "少年", count: 2, sub: "革命", desc: "1枚目は効果なし。場に2枚目が出た時、相手1人を公開処刑する（英雄は転生可）。" },
-      2: { rank: 2, name: "兵士", count: 2, sub: "捜査", desc: "相手1人とカード名を宣言。的中すればその相手は脱落（英雄は転生）。※兵士(2)自身も宣言可！" },
-      3: { rank: 3, name: "占師", count: 2, sub: "透視", desc: "相手1人の手札を見る（自分だけに表示）。" },
-      4: { rank: 4, name: "乙女", count: 2, sub: "守護", desc: "次の自分の手番まで相手のカード効果を受けない。" },
-      5: { rank: 5, name: "死神", count: 2, sub: "疫病", desc: "相手に1枚引かせシャッフル。使用者が裏向きの2枚から1枚選んで捨てさせる（英雄は転生）。" },
-      6: { rank: 6, name: "貴族", count: 2, sub: "対決", desc: "相手1人と手札を見せ合い、数字の小さい方が脱落（同数は両者脱落）。" },
-      7: { rank: 7, name: "賢者", count: 2, sub: "選択", desc: "次の自分の手番で山札から3枚引いて好きな1枚を選び、残りを山札へ戻す。※効果発動後に転生しても次回発動可能！" },
-      8: { rank: 8, name: "精霊", count: 2, sub: "交換", desc: "相手1人と手札を交換する。" },
-      9: { rank: 9, name: "皇帝", count: 1, sub: "公開処刑", desc: "相手に1枚引かせ2枚とも公開。1枚処刑する。※英雄を処刑した場合は転生不可で即脱落！" },
-      10: { rank: 10, name: "英雄", count: 1, sub: "潜伏・転生", desc: "場に出せない。皇帝以外で捨てられた場合、手札を全て捨てて転生札で復活。" }
-    };
-
-    let mqttClient = null;
-    let roomTopic = "";
-    let isHost = false;
-    let currentRoomId = "";
-    
-    let gameMode = "ai"; // "ai" or "online"
-    let aiPlayerCount = 2; // 2, 3, 4
-    let aiDifficulty = "normal"; // "normal" or "hard"
-
-    // 非同期タイマー一括管理
-    const activeTimers = new Set();
-    function addTimer(id) {
-      activeTimers.add(id);
-      return id;
-    }
-    function clearAllGameTimers() {
-      activeTimers.forEach(id => clearTimeout(id));
-      activeTimers.clear();
-      if (autoReturnTimerId) { clearInterval(autoReturnTimerId); autoReturnTimerId = null; }
-      if (turnCountdownInterval) { clearInterval(turnCountdownInterval); turnCountdownInterval = null; }
-    }
-
-    const MY_ID = "usr_" + Date.now().toString(36) + "_" + Math.random().toString(36).substr(2, 6);
-    let myName = "プレイヤー1";
-    let selectedHandCard = null; // 2ステップ操作用
-
-    // 手番タイマー管理（放置・切断対策）
-    let turnTimeRemaining = 45;
-    let turnCountdownInterval = null;
-
-    // AI思考排他制御フラグ
-    let isCpuThinking = false;
-
-    let gameState = {
-      hostId: "",
-      players: [],
-      turnIndex: 0,
-      deck: [],
-      rebornCard: null,
-      discardsAll: [],
-      logs: [],
-      phase: "init", // init, action, viewing, kenja_select, reaper_select, execute_select, duel_show, busy, ended
-      pendingAction: null
-    };
-
-    let autoReturnTimerId = null;
-    let heartbeatTimerId = null;
-
-    // DOM要素参照
-    const lobbyScreen = document.getElementById("lobbyScreen");
-    const waitingScreen = document.getElementById("waitingScreen");
-    const gameScreen = document.getElementById("gameScreen");
-    const ruleModal = document.getElementById("ruleModal");
-    const actionModal = document.getElementById("actionModal");
-    const duelModal = document.getElementById("duelModal");
-    const clairvoyanceModal = document.getElementById("clairvoyanceModal");
-    const swapNoticeModal = document.getElementById("swapNoticeModal");
-    const reaperNoticeModal = document.getElementById("reaperNoticeModal");
-    const gameOverModal = document.getElementById("gameOverModal");
-    const endGameBtn = document.getElementById("endGameBtn");
-    const playerNameInput = document.getElementById("playerNameInput");
-    const playConfirmBar = document.getElementById("playConfirmBar");
-    const confirmPlayBtn = document.getElementById("confirmPlayBtn");
-    const cancelSelectBtn = document.getElementById("cancelSelectBtn");
-
-    const tabAiBtn = document.getElementById("tabAiBtn");
-    const tabOnlineBtn = document.getElementById("tabOnlineBtn");
-    const aiModeSection = document.getElementById("aiModeSection");
-    const onlineModeSection = document.getElementById("onlineModeSection");
-    const startAiBtn = document.getElementById("startAiBtn");
-    const rematchAiBtn = document.getElementById("rematchAiBtn");
-    const exitToLobbyBtn = document.getElementById("exitToLobbyBtn");
-    const gameOverOnlineRow = document.getElementById("gameOverOnlineRow");
-    const gameOverAiRow = document.getElementById("gameOverAiRow");
-
-    window.addEventListener("DOMContentLoaded", () => {
-      document.body.addEventListener("click", () => sounds.init(), { once: true });
-
-      const savedName = localStorage.getItem("xeno_player_name");
-      if (savedName) {
-        myName = savedName;
-        playerNameInput.value = savedName;
-      } else {
-        playerNameInput.value = "プレイヤー1";
-      }
-      playerNameInput.addEventListener("input", () => {
-        const val = playerNameInput.value.trim();
-        if (val) {
-          myName = val;
-          localStorage.setItem("xeno_player_name", val);
-        }
-      });
-
-      // モード切り替えタブ
-      tabAiBtn.onclick = () => {
-        tabAiBtn.classList.add("active");
-        tabOnlineBtn.classList.remove("active");
-        aiModeSection.classList.add("active");
-        onlineModeSection.classList.remove("active");
-      };
-      tabOnlineBtn.onclick = () => {
-        tabOnlineBtn.classList.add("active");
-        tabAiBtn.classList.remove("active");
-        onlineModeSection.classList.add("active");
-        aiModeSection.classList.remove("active");
-      };
-
-      // 人数ボタン
-      document.getElementById("playerCountGroup").querySelectorAll("button").forEach(btn => {
-        btn.onclick = () => {
-          document.getElementById("playerCountGroup").querySelectorAll("button").forEach(b => b.classList.remove("active"));
-          btn.classList.add("active");
-          aiPlayerCount = parseInt(btn.getAttribute("data-count"), 10);
-        };
-      });
-
-      // 難易度ボタン
-      document.getElementById("difficultyGroup").querySelectorAll("button").forEach(btn => {
-        btn.onclick = () => {
-          document.getElementById("difficultyGroup").querySelectorAll("button").forEach(b => b.classList.remove("active"));
-          btn.classList.add("active");
-          aiDifficulty = btn.getAttribute("data-diff");
-        };
-      });
-
-      startAiBtn.onclick = () => startAiGame();
-      rematchAiBtn.onclick = () => {
-        gameOverModal.classList.add("hidden");
-        startAiGame();
-      };
-      exitToLobbyBtn.onclick = () => leaveToHome();
-
-      document.getElementById("soundToggleBtn").onclick = () => {
-        sounds.enabled = !sounds.enabled;
-        document.getElementById("soundToggleBtn").innerText = sounds.enabled ? "🔊" : "🔇";
-      };
-
-      // 2ステップ操作ボタン
-      confirmPlayBtn.onclick = () => {
-        if (selectedHandCard !== null) {
-          const c = selectedHandCard;
-          selectedHandCard = null;
-          playConfirmBar.classList.add("hidden");
-          renderMyHand();
-          requestPlayCard(c);
-        }
-      };
-      cancelSelectBtn.onclick = () => {
-        selectedHandCard = null;
-        playConfirmBar.classList.add("hidden");
-        renderMyHand();
-      };
-
-      testAndSetImage(document.getElementById("playmat"), "mat.jpg");
-      testAndSetImage(document.getElementById("deckVisual"), "card_back.jpg");
-      testAndSetImage(document.getElementById("rebornCard"), "card_back.jpg");
-
-      const urlParams = new URLSearchParams(window.location.search);
-      const roomParam = urlParams.get('room');
-      if (roomParam) {
-        tabOnlineBtn.click();
-        document.getElementById("customRoomIdInput").value = roomParam;
-        if (!savedName) {
-          playerNameInput.value = "プレイヤー2";
-          myName = "プレイヤー2";
-        }
-      }
-
-      document.getElementById("headerHomeBtn").onclick = () => {
-        if (confirm("ロビー画面に戻りますか？")) leaveToHome();
-      };
-      document.getElementById("leaveRoomBtn").onclick = () => leaveToHome();
-
-      endGameBtn.onclick = () => {
-        if (gameMode === "ai") {
-          if (confirm("AI対戦を中断してロビーに戻りますか？")) leaveToHome();
-        } else {
-          if (confirm("試合を強制終了して待機部屋に戻りますか？")) forceEndMatch();
-        }
-      };
-
-      document.getElementById("ruleBtn").onclick = () => ruleModal.classList.remove("hidden");
-      document.getElementById("closeRuleBtn").onclick = () => ruleModal.classList.add("hidden");
-      document.getElementById("closeDuelBtn").onclick = () => duelModal.classList.add("hidden");
-      
-      // 占師確認ボタン（手番を再開）
-      document.getElementById("closeClairvoyanceBtn").onclick = () => {
-        clairvoyanceModal.classList.add("hidden");
-        if (gameState.phase === "viewing") {
-          finishAction();
-        }
-      };
-
-      // 精霊確認ボタン（手番を再開）
-      document.getElementById("closeSwapBtn").onclick = () => {
-        swapNoticeModal.classList.add("hidden");
-        if (gameState.phase === "viewing") {
-          finishAction();
-        }
-      };
-
-      document.getElementById("closeReaperNoticeBtn").onclick = () => {
-        reaperNoticeModal.classList.add("hidden");
-      };
-
-      document.getElementById("trackerTitleHelp").onclick = () => ruleModal.classList.remove("hidden");
-
-      document.getElementById("copyInviteUrlBtn").onclick = () => {
-        const id = document.getElementById("displayRoomId").innerText;
-        const inviteUrl = `${window.location.origin}${window.location.pathname}?room=${id}`;
-        navigator.clipboard.writeText(inviteUrl).then(() => alert("招待URLをコピーしました！"));
-      };
-
-      document.getElementById("createRoomBtn").onclick = () => enterRoom();
-      document.getElementById("startGameBtn").onclick = () => {
-        if (gameState.players.length < 2) return;
-        initNewDeckAndDeal();
-      };
-      document.getElementById("returnToWaitingBtn").onclick = () => returnToWaitingRoom();
-    });
-
-    function testAndSetImage(el, filename) {
-      if (!el) return;
-      const url = getAssetUrl(filename);
-      const img = new Image();
-      img.onload = () => { el.style.backgroundImage = `url('${url}')`; };
-      img.src = url;
-    }
-
-    /* ==========================================================================
-       完全初期化・クリーンアップ
-       ========================================================================== */
-    function resetEntireDomAndState() {
-      clearAllGameTimers();
-      selectedHandCard = null;
-      isCpuThinking = false;
-
-      gameState.phase = "init";
-      gameState.deck = [];
-      gameState.rebornCard = null;
-      gameState.discardsAll = [];
-      gameState.logs = [];
-      gameState.pendingAction = null;
-      gameState.turnIndex = 0;
-      gameState.players = [];
-
-      document.getElementById("myHand").innerHTML = "";
-      document.getElementById("myDiscardLane").innerHTML = "";
-      document.getElementById("opponentsBar").innerHTML = "";
-      document.getElementById("oppFieldContainer").innerHTML = "";
-      document.getElementById("logBox").innerHTML = "";
-      document.getElementById("deckCountText").innerText = "15";
-      document.getElementById("rebornText").innerText = "転生札";
-      playConfirmBar.classList.add("hidden");
-
-      gameOverModal.classList.add("hidden");
-      actionModal.classList.add("hidden");
-      actionModal.classList.remove("user-opened");
-      duelModal.classList.add("hidden");
-      clairvoyanceModal.classList.add("hidden");
-      swapNoticeModal.classList.add("hidden");
-      reaperNoticeModal.classList.add("hidden");
-    }
-
-    function leaveToHome() {
-      clearAllGameTimers();
-      if (heartbeatTimerId) { clearInterval(heartbeatTimerId); heartbeatTimerId = null; }
-
-      if (mqttClient) {
-        try {
-          if (isHost && gameMode === "online") {
-            sendMsg({ type: "HOST_LEFT", hostId: MY_ID });
-          } else if (gameMode === "online") {
-            sendMsg({ type: "PLAYER_LEFT", id: MY_ID, name: myName });
-          }
-          mqttClient.end(true);
-        } catch(e){}
-        mqttClient = null;
-      }
-
-      isHost = false;
-      currentRoomId = "";
-      resetEntireDomAndState();
-
-      endGameBtn.classList.add("hidden");
-      gameScreen.classList.add("hidden");
-      waitingScreen.classList.add("hidden");
-      lobbyScreen.classList.remove("hidden");
-    }
-
-    function forceEndMatch() {
-      if (isHost) {
-        addLog("ホストによって試合が終了されました。");
-        returnToWaitingRoom();
-      } else {
-        sendMsg({ type: "REQUEST_FORCE_END", senderName: myName });
-      }
-    }
-
-    /* ==========================================================================
-       手番制限時間タイマー（放置・切断対策）
-       ========================================================================== */
-    function startTurnTimer() {
-      if (turnCountdownInterval) clearInterval(turnCountdownInterval);
-      turnTimeRemaining = 45;
-      document.getElementById("turnTimerSec").innerText = turnTimeRemaining;
-
-      turnCountdownInterval = setInterval(() => {
-        if (gameState.phase === "ended" || gameState.phase === "init") {
-          clearInterval(turnCountdownInterval);
-          return;
-        }
-
-        // 行動中かつ通常手番時のみカウントダウン
-        if (gameState.phase === "action") {
-          turnTimeRemaining--;
-          document.getElementById("turnTimerSec").innerText = Math.max(0, turnTimeRemaining);
-
-          if (turnTimeRemaining <= 0) {
-            clearInterval(turnCountdownInterval);
-            handleTurnTimeout();
-          }
-        }
-      }, 1000);
-    }
-
-    function handleTurnTimeout() {
-      const current = getCurrentPlayer();
-      if (!current || current.isEliminated) return;
-
-      addLog(`⏰ 時間切れ！${current.name} はカードを自動選択します。`, "danger");
-
-      if (current.id === MY_ID) {
-        // 自分の時間切れ：安全なカード（英雄以外）を自動プレイ
-        const playableCards = current.hand.filter(c => c !== 10);
-        const cardToPlay = playableCards.length > 0 ? playableCards[0] : current.hand[0];
-        
-        // ターゲットが必要な場合は適当に選択
-        const enemies = gameState.players.filter(p => p.id !== MY_ID && !p.isEliminated);
-        const target = enemies.length > 0 ? enemies[0] : null;
-        applyCard(MY_ID, cardToPlay, target ? target.id : null, { guessRank: 1 });
-      } else if (isHost && current.isCpu) {
-        // CPU時間切れ
-        executeCpuTurn(current);
-      }
-    }
-
-    /* ==========================================================================
-       通信（HiveMQ / マルチプレイ・Retain無効化＆堅牢化）
-       ========================================================================== */
-    function enterRoom() {
-      const customId = document.getElementById("customRoomIdInput").value.trim();
-      if (!customId) return alert("合言葉を入力してください");
-      myName = playerNameInput.value.trim() || "プレイヤー1";
-      localStorage.setItem("xeno_player_name", myName);
-      currentRoomId = customId;
-      gameMode = "online";
-
-      document.getElementById("displayRoomId").innerText = customId;
-      lobbyScreen.classList.add("hidden");
-      waitingScreen.classList.remove("hidden");
-
-      // トピック名（v20に変更し過去の残存retainゴミを完全回避）
-      roomTopic = "xeno/v20/room_" + customId;
-
-      if (mqttClient) {
-        try { mqttClient.end(true); } catch(e){}
-      }
-
-      mqttClient = mqtt.connect("wss://broker.hivemq.com:8884/mqtt", {
-        clientId: MY_ID,
-        clean: true,
-        connectTimeout: 5000
-      });
-
-      mqttClient.on("connect", () => {
-        mqttClient.subscribe(roomTopic, { qos: 1 }, (err) => {
-          if (!err) {
-            startHeartbeat();
-            sendPresence();
-          }
-        });
-      });
-
-      mqttClient.on("message", (topic, payload) => {
-        try {
-          const msg = JSON.parse(payload.toString());
-          handleNetworkMessage(msg);
-        } catch (e) {
-          console.error(e);
-        }
-      });
-    }
-
-    // 【重要改修】retain = false で送信し、過去の試合終了データが部屋に居残るのを完全防止
-    function sendMsg(msg, retain = false) {
-      if (mqttClient && mqttClient.connected) {
-        mqttClient.publish(roomTopic, JSON.stringify(msg), { qos: 1, retain: false });
-      }
-    }
-
-    function startHeartbeat() {
-      if (heartbeatTimerId) clearInterval(heartbeatTimerId);
-      heartbeatTimerId = setInterval(() => {
-        if (gameMode === "online") {
-          sendPresence();
-        } else {
-          clearInterval(heartbeatTimerId);
-        }
-      }, 2000);
-    }
-
-    function sendPresence() {
-      sendMsg({ type: "PRESENCE", id: MY_ID, name: myName, phase: gameState.phase });
-    }
-
-    function handleNetworkMessage(msg) {
-      if (msg.type === "PRESENCE") {
-        // ホスト未決定時、クライアントIDの辞書順最小で決定論的ホスト調停
-        if (!gameState.hostId || (gameState.phase === "init" && MY_ID < gameState.hostId && msg.id === MY_ID)) {
-          gameState.hostId = MY_ID;
-          isHost = true;
-        }
-
-        if (isHost && gameState.phase === "init") {
-          let updated = false;
-          let player = gameState.players.find(p => p.id === msg.id);
-          if (!player && gameState.players.length < 4) {
-            gameState.players.push({
-              id: msg.id,
-              name: msg.name,
-              isCpu: false,
-              hand: [],
-              discards: [],
-              isProtected: false,
-              hasKenja: false,
-              isEliminated: false
-            });
-            updated = true;
-          } else if (player && player.name !== msg.name) {
-            player.name = msg.name;
-            updated = true;
-          }
-
-          if (updated) {
-            updateMemberList();
-            broadcastState();
-          }
-        }
-      }
-
-      else if (msg.type === "SYNC") {
-        if (msg.state.hostId) {
-          gameState.hostId = msg.state.hostId;
-          isHost = (gameState.hostId === MY_ID);
-        }
-
-        const prevTurn = gameState.turnIndex;
-        const prevPhase = gameState.phase;
-        gameState = msg.state;
-        updateMemberList();
-
-        if (gameState.phase === "init") {
-          endGameBtn.classList.add("hidden");
-          gameOverModal.classList.add("hidden");
-          gameScreen.classList.add("hidden");
-          actionModal.classList.add("hidden");
-          duelModal.classList.add("hidden");
-          clairvoyanceModal.classList.add("hidden");
-          swapNoticeModal.classList.add("hidden");
-          reaperNoticeModal.classList.add("hidden");
-          waitingScreen.classList.remove("hidden");
-          
-          if (isHost) {
-            document.getElementById("hostActionRow").classList.remove("hidden");
-            document.getElementById("guestWaitMsg").classList.add("hidden");
-            document.getElementById("startGameBtn").disabled = (gameState.players.length < 2);
-          } else {
-            document.getElementById("hostActionRow").classList.add("hidden");
-            document.getElementById("guestWaitMsg").classList.remove("hidden");
-          }
-          return;
-        }
-
-        if (gameState.phase !== "init") {
-          waitingScreen.classList.add("hidden");
-          gameScreen.classList.remove("hidden");
-          endGameBtn.classList.remove("hidden");
-        }
-        renderGame();
-        handlePhaseModals();
-
-        // 自分の手番が回ってきた時の演出
-        if (getCurrentPlayer().id === MY_ID && prevTurn !== gameState.turnIndex && gameState.phase === "action") {
-          sounds.playMyTurn();
-          startTurnTimer();
-          if (navigator.vibrate) navigator.vibrate([80, 40, 80]);
-        } else if (prevPhase !== gameState.phase && gameState.phase === "action") {
-          sounds.playDraw();
-          startTurnTimer();
-        }
-      }
-
-      else if (msg.type === "ACTION" && isHost) {
-        processCardPlay(msg.playerId, msg.cardRank, msg.targetId, msg.extra);
-      }
-
-      else if (msg.type === "REQUEST_FORCE_END" && isHost) {
-        addLog(`${msg.senderName} から試合中断要請がありました。`);
-        returnToWaitingRoom();
-      }
-
-      else if (msg.type === "HOST_LEFT") {
-        if (gameState.phase === "init") {
-          gameState.players = gameState.players.filter(p => p.id !== msg.hostId);
-          if (gameState.players.length > 0 && gameState.players[0].id === MY_ID) {
-            gameState.hostId = MY_ID;
-            isHost = true;
-            broadcastState();
-          }
-        } else {
-          alert("ホストが部屋を退出しました。ロビーに戻ります。");
-          leaveToHome();
-        }
-      }
-
-      else if (msg.type === "PLAYER_LEFT") {
-        if (isHost && gameState.phase === "init") {
-          gameState.players = gameState.players.filter(p => p.id !== msg.id);
-          updateMemberList();
-          broadcastState();
-        }
-      }
-
-      else if (msg.type === "KENJA_SELECTED" && isHost) {
-        applyKenjaChoice(msg.playerId, msg.chosenCard);
-      }
-      else if (msg.type === "REAPER_CHOSEN" && isHost) {
-        applyReaperChoice(msg.executorId, msg.targetId, msg.chosenIndex);
-      }
-      else if (msg.type === "EXECUTE_CHOSEN" && isHost) {
-        applyExecutionChoice(msg.executorId, msg.targetId, msg.chosenCard, msg.isEmperor);
-      }
-      else if (msg.type === "DUEL_SHOW") {
-        // 【重要改修】決闘当事者のみに互いの手札を表示し、第3者には公開しない
-        if (msg.player1Id === MY_ID || msg.player2Id === MY_ID) {
-          showDuelModal(msg);
-        }
-      }
-      else if (msg.type === "PRIVATE_REVEAL" && msg.targetUserId === MY_ID) {
-        showClairvoyanceModal(msg.targetName, msg.cards);
-      }
-      else if (msg.type === "SWAP_NOTIFY" && msg.targetUserId === MY_ID) {
-        showSwapReceivedModal(msg.senderName, msg.card);
-      }
-      else if (msg.type === "REAPER_NOTIFY" && msg.targetUserId === MY_ID) {
-        showReaperNoticeModal(msg.discardedCard, msg.remainingCard);
-      }
-    }
-
-    function broadcastState() {
-      if (gameMode === "online") {
-        if (isHost) {
-          sendMsg({ type: "SYNC", state: gameState }, false);
-        }
-      } else {
-        renderGame();
-        handlePhaseModals();
-        checkCpuAction();
-      }
-    }
-
-    function updateMemberList() {
-      const uniquePlayers = [];
-      const seenIds = new Set();
-      (gameState.players || []).forEach(p => {
-        if (!seenIds.has(p.id)) {
-          seenIds.add(p.id);
-          uniquePlayers.push(p);
-        }
-      });
-      gameState.players = uniquePlayers;
-
-      if (!gameState.players.some(p => p.id === MY_ID)) {
-        gameState.players.push({
-          id: MY_ID,
-          name: myName,
-          isCpu: false,
-          hand: [],
-          discards: [],
-          isProtected: false,
-          hasKenja: false,
-          isEliminated: false
-        });
-      }
-
-      const list = document.getElementById("memberList");
-      list.innerHTML = "";
-      gameState.players.forEach(p => {
-        const li = document.createElement("li");
-        const isHostPlayer = (p.id === gameState.hostId);
-        li.innerHTML = `
-          <span>${p.name} ${isHostPlayer ? "👑(ホスト)" : ""}</span>
-          <span style="color:var(--gold); font-size:12px;">${p.id === MY_ID ? "(あなた)" : ""}</span>
-        `;
-        list.appendChild(li);
-      });
-      document.getElementById("playerCount").innerText = gameState.players.length;
-
-      if (isHost) {
-        document.getElementById("hostActionRow").classList.remove("hidden");
-        document.getElementById("guestWaitMsg").classList.add("hidden");
-        document.getElementById("startGameBtn").disabled = (gameState.players.length < 2);
-      } else {
-        document.getElementById("hostActionRow").classList.add("hidden");
-        document.getElementById("guestWaitMsg").classList.remove("hidden");
-      }
-    }
-
-    /* ==========================================================================
-       AI対戦モード初期化
-       ========================================================================== */
-    function startAiGame() {
-      resetEntireDomAndState();
-
-      gameMode = "ai";
-      isHost = true;
-      currentRoomId = "AI_LOCAL";
-
-      if (mqttClient) {
-        try { mqttClient.end(true); } catch(e){}
-        mqttClient = null;
-      }
-
-      myName = playerNameInput.value.trim() || "プレイヤー1";
-      localStorage.setItem("xeno_player_name", myName);
-
-      const players = [
-        {
-          id: MY_ID,
-          name: myName,
-          isCpu: false,
-          hand: [],
-          discards: [],
-          isProtected: false,
-          hasKenja: false,
-          isEliminated: false
-        }
-      ];
-
-      const cpuNames = ["CPU アリス", "CPU ボブ", "CPU シャルル"];
-      for (let i = 0; i < aiPlayerCount - 1; i++) {
-        players.push({
-          id: "cpu_" + (i + 1),
-          name: cpuNames[i],
-          isCpu: true,
-          hand: [],
-          discards: [],
-          isProtected: false,
-          hasKenja: false,
-          isEliminated: false,
-          memory: {}
-        });
-      }
-
-      gameState.players = players;
-      gameState.hostId = MY_ID;
-
-      lobbyScreen.classList.add("hidden");
-      waitingScreen.classList.add("hidden");
-      gameScreen.classList.remove("hidden");
-      endGameBtn.classList.remove("hidden");
-      gameOverModal.classList.add("hidden");
-
-      initNewDeckAndDeal();
-    }
-
-    /* ==========================================================================
-       ゲーム進行ロジック（公式ルール完全準拠）
-       ========================================================================== */
-    function initNewDeckAndDeal() {
-      clearAllGameTimers();
-
-      let deck = [];
-      for (let rank = 1; rank <= 10; rank++) {
-        for (let i = 0; i < CARDS[rank].count; i++) deck.push(rank);
-      }
-      for (let i = deck.length - 1; i > 0; i--) {
-        const j = Math.floor(Math.random() * (i + 1));
-        [deck[i], deck[j]] = [deck[j], deck[i]];
-      }
-
-      // 1枚を裏向きで「転生札」として除外
-      gameState.rebornCard = deck.pop();
-
-      // 各プレイヤーに1枚ずつ配る
-      gameState.players.forEach(p => {
-        p.hand = [deck.pop()];
-        p.discards = [];
-        p.isProtected = false;
-        p.hasKenja = false;
-        p.isEliminated = false;
-        if (p.isCpu) p.memory = {};
-      });
-
-      gameState.deck = deck;
-      gameState.discardsAll = [];
-      
-      const pCount = gameState.players.length;
-      const initialDeckCount = deck.length; // 2人:15枚, 3人:14枚, 4人:13枚
-      document.getElementById("deckCountText").innerText = initialDeckCount;
-
-      gameState.logs = [
-        gameMode === "ai" 
-          ? `AI対戦開始（${pCount}人戦 / 難易度:${aiDifficulty === "hard" ? "手強い" : "ノーマル"}）。山札は${initialDeckCount}枚、1枚が転生札として除外されました。` 
-          : `ゲーム開始（${pCount}人戦）。山札は${initialDeckCount}枚、1枚が転生札として除外されました。`
-      ];
-
-      gameState.turnIndex = 0;
-      gameState.phase = "action";
-      gameState.pendingAction = null;
-
-      const rebornEl = document.getElementById("rebornCard");
-      testAndSetImage(rebornEl, "card_back.jpg");
-      document.getElementById("rebornText").innerText = "転生札";
-
-      waitingScreen.classList.add("hidden");
-      gameScreen.classList.remove("hidden");
-      endGameBtn.classList.remove("hidden");
-      gameOverModal.classList.add("hidden");
-
-      startTurn();
-    }
-
-    function getCurrentPlayer() {
-      return gameState.players[gameState.turnIndex] || gameState.players[0] || { id: "", name: "", hand: [] };
-    }
-
-    function startTurn() {
-      if (gameState.phase === "ended") return;
-
-      const alivePlayers = gameState.players.filter(p => !p.isEliminated);
-      if (alivePlayers.length <= 1) {
-        endGameByLastAlive(alivePlayers[0]);
-        return;
-      }
-
-      const current = getCurrentPlayer();
-      if (current.isEliminated) { nextTurn(); return; }
-
-      // 手番開始時に自身の守護を解除
-      current.isProtected = false;
-      addLog(`--- 【${current.name}】の手番 ---`);
-
-      // 【公式ルール】手番開始時に山札が0枚で、かつ手札が1枚以下の場合は手番を行わず終了判定
-      if (gameState.deck.length === 0 && current.hand.length < 2) {
-        addLog("山札が尽きているため、手札の強さ比べを行います。", "important");
-        endGameByDeckEmpty();
-        return;
-      }
-
-      // 既に手札が2枚ある場合（賢者後など）
-      if (current.hand.length >= 2) {
-        gameState.phase = "action";
-        broadcastState();
-        startTurnTimer();
-        return;
-      }
-
-      // 賢者の効果発動
-      if (current.hasKenja) {
-        current.hasKenja = false; // 発動消費
-        const count = Math.min(3, gameState.deck.length);
-        if (count === 0) {
-          endGameByDeckEmpty();
-          return;
-        }
-
-        const drawn = [];
-        for (let i = 0; i < count; i++) drawn.push(gameState.deck.pop());
-        addLog(`🔮【賢者発動】${current.name} は未来の選択肢を見通す（${count}枚ドロー）。`, "important");
-
-        gameState.phase = "kenja_select";
-        gameState.pendingAction = {
-          userId: current.id,
-          userName: current.name,
-          drawnCards: drawn
-        };
-        broadcastState();
-        startTurnTimer();
-      } else {
-        if (gameState.deck.length > 0) {
-          const drawnCard = gameState.deck.pop();
-          current.hand.push(drawnCard);
-        }
-        gameState.phase = "action";
-        broadcastState();
-        startTurnTimer();
-      }
-    }
-
-    function applyKenjaChoice(playerId, chosenCard) {
-      const player = gameState.players.find(p => p.id === playerId);
-      const pending = gameState.pendingAction;
-      if (!player || !pending) return;
-
-      const drawn = pending.drawnCards || [];
-      
-      // 【セキュリティ検証】選んだカードが引いた3枚に含まれているかを厳格チェック
-      const chosenIdx = drawn.indexOf(chosenCard);
-      const safeChosen = (chosenIdx !== -1) ? chosenCard : drawn[0];
-      const removeIdx = (chosenIdx !== -1) ? chosenIdx : 0;
-      drawn.splice(removeIdx, 1);
-
-      if (player.hand.length < 2) {
-        player.hand.push(safeChosen);
-      }
-      
-      // 選ばれなかった残りを山札へ戻してシャッフル
-      gameState.deck.push(...drawn);
-      for (let i = gameState.deck.length - 1; i > 0; i--) {
-        const j = Math.floor(Math.random() * (i + 1));
-        [gameState.deck[i], gameState.deck[j]] = [gameState.deck[j], gameState.deck[i]];
-      }
-
-      gameState.pendingAction = null;
-      addLog(`${player.name} は選んだカードを手札に加え、残りを山札へ戻してシャッフルした。`);
-      gameState.phase = "action";
-      broadcastState();
-      startTurnTimer();
-    }
-
-    function nextTurn() {
-      if (gameState.phase === "ended") return;
-
-      const alive = gameState.players.filter(p => !p.isEliminated);
-      if (alive.length <= 1) {
-        endGameByLastAlive(alive[0]);
-        return;
-      }
-      gameState.turnIndex = (gameState.turnIndex + 1) % gameState.players.length;
-      startTurn();
-    }
-
-    function countDiscards(rank) {
-      let count = 0;
-      (gameState.players || []).forEach(p => {
-        (p.discards || []).forEach(c => {
-          if (c === rank) count++;
-        });
-      });
-      return count;
-    }
-
-    // 他プレイヤーの手札変更時にAIの古い記憶を消去
-    function clearCpuMemoryOf(playerId) {
-      (gameState.players || []).forEach(p => {
-        if (p.isCpu && p.memory && p.memory[playerId]) {
-          delete p.memory[playerId];
-        }
-      });
-    }
-
-    // 全CPUの記憶を全消去（精霊での手札交換時など）
-    function clearAllCpuMemoryFor(p1Id, p2Id) {
-      (gameState.players || []).forEach(p => {
-        if (p.isCpu && p.memory) {
-          if (p.memory[p1Id]) delete p.memory[p1Id];
-          if (p.memory[p2Id]) delete p.memory[p2Id];
-        }
-      });
-    }
-
-    /* ==========================================================================
-       カード選択・発動（2ステップ誤タップ防止）
-       ========================================================================== */
-    function selectCardForPlay(cardRank) {
-      const current = getCurrentPlayer();
-      if (current.id !== MY_ID) return;
-      if (gameState.phase !== "action") return;
-      if (cardRank === 10) {
-        showCardPreview(10);
-        return;
-      }
-
-      selectedHandCard = cardRank;
-      playConfirmBar.classList.remove("hidden");
-      renderMyHand();
-      sounds.playDraw();
-    }
-
-    function requestPlayCard(cardRank) {
-      const current = getCurrentPlayer();
-      if (current.id !== MY_ID) return;
-      if (gameState.phase !== "action") return;
-      if (cardRank === 10) return alert("【10: 英雄】は自分から場に出すことはできません。");
-
-      sounds.playPlayCard();
-
-      const needTarget = [1, 2, 3, 5, 6, 8, 9];
-      // 少年2枚目判定：すでに捨て札に1枚以上出ている状態
-      const alreadyBoyInField = (countDiscards(1) >= 1);
-      const isSecondBoy = (cardRank === 1 && alreadyBoyInField);
-
-      if (needTarget.includes(cardRank) && (cardRank !== 1 || isSecondBoy)) {
-        const valid = gameState.players.filter(p => p.id !== current.id && !p.isEliminated);
-        if (valid.length === 0) {
-          applyCard(MY_ID, cardRank, null, null);
-          return;
-        }
-
-        // 相手が1人のみの場合
-        if (valid.length === 1) {
-          const autoTarget = valid[0];
-          if (cardRank === 2) {
-            showGuessRankModal(autoTarget.name, (guessRank) => {
-              actionModal.classList.add("hidden");
-              actionModal.classList.remove("user-opened");
-              applyCard(MY_ID, cardRank, autoTarget.id, { guessRank });
-            });
-          } else {
-            applyCard(MY_ID, cardRank, autoTarget.id, null);
-          }
-          return;
-        }
-
-        // 相手が複数人の場合
-        showTargetSelectModal(cardRank, valid, (targetId, extra) => {
-          applyCard(MY_ID, cardRank, targetId, extra);
-        });
-      } else {
-        applyCard(MY_ID, cardRank, null, null);
-      }
-    }
-
-    function applyCard(playerId, cardRank, targetId, extra) {
-      if (!isHost) {
-        sendMsg({ type: "ACTION", playerId, cardRank, targetId, extra });
-      } else {
-        processCardPlay(playerId, cardRank, targetId, extra);
-      }
-    }
-
-    function processCardPlay(playerId, cardRank, targetId, extra) {
-      // 処理開始：フェーズを busy にして重複操作を遮断
-      gameState.phase = "busy";
-
-      const player = gameState.players.find(p => p.id === playerId);
-      const target = gameState.players.find(p => p.id === targetId);
-
-      clearCpuMemoryOf(playerId);
-
-      // 少年の革命（2枚目判定）
-      const alreadyBoyCount = countDiscards(1);
-      const isSecondBoy = (cardRank === 1 && alreadyBoyCount >= 1);
-
-      const idx = player.hand.indexOf(cardRank);
-      if (idx !== -1) player.hand.splice(idx, 1);
-      player.discards.push(cardRank);
-      gameState.discardsAll.push(cardRank);
-
-      addLog(`${player.name} は【${cardRank}: ${CARDS[cardRank]?.name}】を使用した。`);
-
-      // 【公式ルール】山札0枚時の効果不発＆ゲーム終了判定（最優先）
-      if (([5, 9].includes(cardRank) || isSecondBoy) && gameState.deck.length === 0) {
-        addLog(`山札が0枚のため【${CARDS[cardRank]?.name}】の効果は不発。ゲーム終了となります。`, "danger");
-        renderGame();
-        addTimer(setTimeout(endGameByDeckEmpty, 1100));
-        return;
-      }
-
-      // 守護チェック
-      if (target && target.isProtected) {
-        addLog(`🛡️【乙女の守護】${target.name} は聖なる結界により効果を完全に防いだ！`, "important");
-        finishAction();
-        return;
-      }
-
-      switch (cardRank) {
-        case 1: // 少年
-          if (isSecondBoy) {
-            addLog(`⚡ 革命発動！${target.name} を公開処刑する。`, "important");
-            executePublicExecution(player, target, false);
-            return;
-          } else {
-            addLog(`少年の1枚目。何も起きない。`);
-          }
-          break;
-
-        case 2: // 兵士
-          const guess = extra ? extra.guessRank : 1;
-          addLog(`${player.name} は ${target.name} に【${guess}: ${CARDS[guess]?.name}】の捜査を宣言！`);
-          if (target.hand.includes(guess)) {
-            if (guess === 10) {
-              addLog(`🎯 捜査的中！しかし英雄は奇跡の転生を遂げる！`, "important");
-              executeReborn(target);
-            } else {
-              sounds.playExecute();
-              addLog(`🎯 捜査的中！${target.name} は手札【${guess}: ${CARDS[guess]?.name}】を公開して脱落した！`, "danger");
-              eliminatePlayer(target);
-              if (checkWinnerAfterElimination()) return;
-            }
-          } else {
-            addLog(`捜査は外れた。手札は一致しなかった。`);
-          }
-          break;
-
-        case 3: // 占師
-          addLog(`${player.name} は ${target.name} の手札を透視した。`);
-          gameState.phase = "viewing"; // 透視確認中フェーズ（手番進行を待機）
-          broadcastState();
-
-          if (player.id === MY_ID) {
-            showClairvoyanceModal(target.name, target.hand);
-          } else if (gameMode === "online") {
-            sendMsg({
-              type: "PRIVATE_REVEAL",
-              targetUserId: player.id,
-              targetName: target.name,
-              cards: target.hand
-            });
-          }
-          if (player.isCpu) {
-            if (!player.memory) player.memory = {};
-            player.memory[target.id] = target.hand[0];
-            // CPUの場合は1.2秒後に確認して手番終了
-            addTimer(setTimeout(() => { finishAction(); }, 1200));
-            return;
-          }
-          return;
-
-        case 4: // 乙女
-          player.isProtected = true;
-          addLog(`${player.name} は聖なる守護を得た。（次の自分の番まで効果を受けない）`, "important");
-          break;
-
-        case 5: // 死神
-          const drawnCard = gameState.deck.pop();
-          if (drawnCard !== undefined) {
-            target.hand.push(drawnCard);
-          }
-          target.hand.sort(() => Math.random() - 0.5);
-          addLog(`💀 死神の疫病！${player.name} は ${target.name} の裏向き手札から捨てるカードを選ぶ...`);
-          
-          gameState.phase = "reaper_select";
-          gameState.pendingAction = {
-            executorId: player.id,
-            executorName: player.name,
-            targetId: target.id,
-            targetName: target.name
-          };
-          broadcastState();
-          return;
-
-        case 6: // 貴族
-          addLog(`⚔️ ${player.name} と ${target.name} の密かな決闘！`);
-          const pVal = player.hand[0], tVal = target.hand[0];
-          
-          gameState.phase = "duel_show";
-          gameState.pendingAction = {
-            p1Name: player.name,
-            p2Name: target.name
-          };
-          broadcastState();
-
-          // 決闘当事者にのみ相手のカードを開示
-          if (gameMode === "online") {
-            sendMsg({
-              type: "DUEL_SHOW",
-              player1Id: player.id, player1Name: player.name, card1: pVal,
-              player2Id: target.id, player2Name: target.name, card2: tVal
-            });
-          }
-
-          if (player.id === MY_ID || target.id === MY_ID || gameMode === "ai") {
-            showDuelModal({
-              player1Name: player.name, card1: pVal,
-              player2Name: target.name, card2: tVal
-            });
-          }
-
-          addTimer(setTimeout(() => {
-            duelModal.classList.add("hidden");
-            if (pVal < tVal) {
-              sounds.playExecute();
-              addLog(`決闘の敗北：${player.name} は手札【${pVal}: ${CARDS[pVal]?.name}】を公開して脱落！`, "danger");
-              eliminatePlayer(player);
-              if (checkWinnerAfterElimination()) return;
-            } else if (pVal > tVal) {
-              sounds.playExecute();
-              addLog(`決闘の敗北：${target.name} は手札【${tVal}: ${CARDS[tVal]?.name}】を公開して脱落！`, "danger");
-              eliminatePlayer(target);
-              if (checkWinnerAfterElimination()) return;
-            } else {
-              sounds.playExecute();
-              addLog(`相打ち！数字【${pVal}】で両者脱落！`, "danger");
-              eliminatePlayer(player);
-              eliminatePlayer(target);
-              if (checkWinnerAfterElimination()) return;
-            }
-            gameState.pendingAction = null;
-            finishAction();
-          }, 3200));
-          return;
-
-        case 7: // 賢者
-          player.hasKenja = true;
-          addLog(`🔮【賢者予約】${player.name} は賢者の選択を予約した。（次の手番で3枚引いて選択）`, "important");
-          break;
-
-        case 8: // 精霊
-          addLog(`🕊️ ${player.name} と ${target.name} は手札を交換した。`);
-          const tempP = [...player.hand];
-          const tempT = [...target.hand];
-          player.hand = tempT;
-          target.hand = tempP;
-
-          // 手札交換により第三者CPUの記憶をクリア
-          clearAllCpuMemoryFor(player.id, target.id);
-
-          gameState.phase = "viewing"; // 交換確認待機
-          broadcastState();
-
-          if (player.id === MY_ID) {
-            showSwapReceivedModal(target.name, tempT[0]);
-          } else if (target.id === MY_ID) {
-            showSwapReceivedModal(player.name, tempP[0]);
-          }
-
-          if (gameMode === "online") {
-            sendMsg({
-              type: "SWAP_NOTIFY",
-              targetUserId: target.id,
-              senderName: player.name,
-              card: tempP[0]
-            });
-          }
-
-          if (player.isCpu) {
-            if (!player.memory) player.memory = {};
-            player.memory[target.id] = tempP[0];
-          }
-          if (target.isCpu) {
-            if (!target.memory) target.memory = {};
-            target.memory[player.id] = tempT[0];
-          }
-
-          if (player.isCpu && !player.isEliminated) {
-            addTimer(setTimeout(() => { finishAction(); }, 1200));
-            return;
-          }
-          return;
-
-        case 9: // 皇帝
-          addLog(`👑 皇帝の公開処刑！`);
-          executePublicExecution(player, target, true);
-          return;
-      }
-      finishAction();
-    }
-
-    function applyReaperChoice(executorId, targetId, chosenIndex) {
-      gameState.phase = "busy";
-      const executor = gameState.players.find(p => p.id === executorId);
-      const target = gameState.players.find(p => p.id === targetId);
-      if (!executor || !target) return;
-
-      clearCpuMemoryOf(targetId);
-
-      // 捨てさせるカードと残るカード
-      const discarded = target.hand.splice(chosenIndex, 1)[0];
-      const remaining = target.hand[0];
-
-      target.discards.push(discarded);
-      gameState.discardsAll.push(discarded);
-      addLog(`${executor.name} は ${target.name} の手札から1枚捨てさせた！【捨て札: ${discarded}: ${CARDS[discarded]?.name}】`, "important");
-
-      // 対象者への手札通知（何が捨てられ何が残ったか）
-      if (target.id === MY_ID) {
-        showReaperNoticeModal(discarded, remaining);
-      } else if (gameMode === "online") {
-        sendMsg({
-          type: "REAPER_NOTIFY",
-          targetUserId: target.id,
-          discardedCard: discarded,
-          remainingCard: remaining
-        });
-      }
-
-      gameState.pendingAction = null;
-
-      if (discarded === 10) {
-        addLog(`捨てられたのは英雄！英雄は奇跡の力で転生する！`, "important");
-        executeReborn(target);
-      }
-      finishAction();
-    }
-
-    function executePublicExecution(executor, target, isEmperor) {
-      const drawnCard = gameState.deck.pop();
-      if (drawnCard !== undefined) {
-        target.hand.push(drawnCard);
-      }
-      addLog(`${target.name} の手札が全公開された: 【${target.hand.map(c => `${c}: ${CARDS[c]?.name}`).join(", ")}】`);
-      
-      gameState.phase = "execute_select";
-      gameState.pendingAction = {
-        executorId: executor.id,
-        executorName: executor.name,
-        targetId: target.id,
-        targetName: target.name,
-        targetHand: [...target.hand],
-        isEmperor: isEmperor
-      };
-      broadcastState();
-    }
-
-    function applyExecutionChoice(executorId, targetId, chosenCard, isEmperor) {
-      gameState.phase = "busy";
-      const executor = gameState.players.find(p => p.id === executorId);
-      const target = gameState.players.find(p => p.id === targetId);
-      if (!executor || !target) return;
-
-      clearCpuMemoryOf(targetId);
-
-      const idx = target.hand.indexOf(chosenCard);
-      if (idx !== -1) target.hand.splice(idx, 1);
-      target.discards.push(chosenCard);
-      gameState.discardsAll.push(chosenCard);
-      addLog(`${executor.name} は ${target.name} の【${chosenCard}: ${CARDS[chosenCard]?.name}】を処刑した！`, "danger");
-
-      gameState.pendingAction = null;
-
-      if (chosenCard === 10) {
-        if (isEmperor) {
-          sounds.playExecute();
-          addLog(`💀 皇帝の刃により英雄は討ち取られた！${target.name} は転生できず即脱落！`, "danger");
-          eliminatePlayer(target);
-          if (checkWinnerAfterElimination()) return;
-        } else {
-          addLog(`少年による処刑のため、英雄は転生する！`, "important");
-          executeReborn(target);
-        }
-      }
-      finishAction();
-    }
-
-    function checkWinnerAfterElimination() {
-      const alive = gameState.players.filter(p => !p.isEliminated);
-      if (alive.length <= 1) {
-        endGameByLastAlive(alive[0]);
-        return true;
-      }
-      return false;
-    }
-
-    // 【公式ルール完全準拠】英雄の転生：手札をすべて捨ててから転生札を取得
-    function executeReborn(player) {
-      clearCpuMemoryOf(player.id);
-      while (player.hand.length > 0) {
-        const c = player.hand.pop();
-        player.discards.push(c);
-        gameState.discardsAll.push(c);
-      }
-      if (gameState.rebornCard) {
-        player.hand.push(gameState.rebornCard);
-        gameState.rebornCard = null;
-        sounds.playReborn();
-        addLog(`✨ 奇跡の転生！${player.name} は転生札を手札に加えて復活した！`, "important");
-      } else {
-        addLog(`転生札が存在しないため、${player.name} は復活できず脱落した！`, "danger");
-        eliminatePlayer(player);
-        checkWinnerAfterElimination();
-      }
-    }
-
-    function eliminatePlayer(player) {
-      player.isEliminated = true;
-      player.hasKenja = false;
-      clearCpuMemoryOf(player.id);
-      while (player.hand.length > 0) {
-        const c = player.hand.pop();
-        player.discards.push(c);
-        gameState.discardsAll.push(c);
-      }
-    }
-
-    // 手番終了時処理（山札チェックとターン移行）
-    function finishAction() {
-      gameState.phase = "busy";
-      renderGame();
-
-      // 【公式ルール】手番終了時に山札が残っていない場合、ゲーム終了
-      if (gameState.deck.length === 0) {
-        addLog(`山札が尽きました！手札の数字比べへ移ります。`, "important");
-        addTimer(setTimeout(endGameByDeckEmpty, 1100));
-        return;
-      }
-
-      // 次の手番へ遷移
-      addTimer(setTimeout(nextTurn, 750));
-    }
-
-    /* ==========================================================================
-       決着＆全プレイヤー手札公開
-       ========================================================================== */
-    function endGameByLastAlive(winner) {
-      clearAllGameTimers();
-      gameState.phase = "ended";
-      revealRebornAtEnd();
-      sounds.playWin();
-
-      if (winner) {
-        document.getElementById("gameOverTitle").innerText = `🏆 勝者：${winner.name}`;
-        document.getElementById("gameOverDesc").innerText = `他のプレイヤーが全員脱落しました！完全勝利！`;
-      } else {
-        document.getElementById("gameOverTitle").innerText = "引き分け（相打ち）";
-        document.getElementById("gameOverDesc").innerText = `全員が相打ち脱落しました。`;
-      }
-      
-      renderFinalHandsList();
-      showGameOverAndStartTimer();
-      renderGame();
-      if (gameMode === "online" && isHost) broadcastState();
-    }
-
-    function endGameByDeckEmpty() {
-      clearAllGameTimers();
-      gameState.phase = "ended";
-      revealRebornAtEnd();
-      sounds.playWin();
-      addLog(`ゲーム終了！残った手札の数字比べ！`, "important");
-      
-      const alive = gameState.players.filter(p => !p.isEliminated);
-      alive.sort((a, b) => (b.hand[0] || 0) - (a.hand[0] || 0));
-
-      if (alive.length === 0) {
-        document.getElementById("gameOverTitle").innerText = "引き分け（DRAW）";
-        document.getElementById("gameOverDesc").innerText = `生存者がいませんでした。`;
-      } else if (alive.length > 1 && alive[0].hand[0] === alive[1].hand[0]) {
-        document.getElementById("gameOverTitle").innerText = "引き分け（同点DRAW）";
-        document.getElementById("gameOverDesc").innerText = `最高数字【${alive[0].hand[0]}: ${CARDS[alive[0].hand[0]]?.name}】で複数名が同点でした！`;
-      } else {
-        document.getElementById("gameOverTitle").innerText = `🏆 勝者：${alive[0].name}`;
-        document.getElementById("gameOverDesc").innerText = `最強手札【${alive[0].hand[0]}: ${CARDS[alive[0].hand[0]]?.name}】により勝利！`;
-      }
-      renderFinalHandsList();
-      showGameOverAndStartTimer();
-      renderGame();
-      if (gameMode === "online" && isHost) broadcastState();
-    }
-
-    function renderFinalHandsList() {
-      const container = document.getElementById("finalHandsList");
-      container.innerHTML = "";
-      gameState.players.forEach(p => {
-        const row = document.createElement("div");
-        row.className = "result-hand-row";
-        const cardRank = p.hand[0];
-        const cardInfo = cardRank ? `【${cardRank}: ${CARDS[cardRank]?.name}】` : "（脱落/手札なし）";
-        row.innerHTML = `
-          <span><strong>${p.name}</strong> ${p.isEliminated ? "<small style='color:#ef4444;'>(脱落)</small>" : ""}</span>
-          <span style="color:var(--gold-light); font-weight:bold;">${cardInfo}</span>
-        `;
-        container.appendChild(row);
-      });
-    }
-
-    function revealRebornAtEnd() {
-      if (gameState.rebornCard) {
-        const r = gameState.rebornCard;
-        document.getElementById("rebornRevealBox").innerHTML = `除外されていた転生札：<strong>【${r}: ${CARDS[r]?.name}】</strong>`;
-      } else {
-        document.getElementById("rebornRevealBox").innerText = "転生札は英雄の復活に使用されました。";
-      }
-    }
-
-    function showGameOverAndStartTimer() {
-      gameOverModal.classList.remove("hidden");
-      actionModal.classList.add("hidden");
-      actionModal.classList.remove("user-opened");
-      duelModal.classList.add("hidden");
-      clairvoyanceModal.classList.add("hidden");
-      swapNoticeModal.classList.add("hidden");
-      reaperNoticeModal.classList.add("hidden");
-
-      if (gameMode === "online") {
-        document.getElementById("autoReturnTimer").classList.remove("hidden");
-        gameOverOnlineRow.classList.remove("hidden");
-        gameOverAiRow.classList.add("hidden");
-
-        let count = 7;
-        document.getElementById("countdownSec").innerText = count;
-
-        if (autoReturnTimerId) clearInterval(autoReturnTimerId);
-        autoReturnTimerId = setInterval(() => {
-          count--;
-          document.getElementById("countdownSec").innerText = count;
-          if (count <= 0) {
-            clearInterval(autoReturnTimerId);
-            if (isHost) returnToWaitingRoom();
-          }
-        }, 1000);
-      } else {
-        if (autoReturnTimerId) clearInterval(autoReturnTimerId);
-        document.getElementById("autoReturnTimer").classList.add("hidden");
-        gameOverOnlineRow.classList.add("hidden");
-        gameOverAiRow.classList.remove("hidden");
-      }
-    }
-
-    function returnToWaitingRoom() {
-      resetEntireDomAndState();
-      if (isHost) {
-        broadcastState();
-      } else {
-        endGameBtn.classList.add("hidden");
-        gameOverModal.classList.add("hidden");
-        gameScreen.classList.add("hidden");
-        actionModal.classList.add("hidden");
-        duelModal.classList.add("hidden");
-        clairvoyanceModal.classList.add("hidden");
-        swapNoticeModal.classList.add("hidden");
-        reaperNoticeModal.classList.add("hidden");
-        waitingScreen.classList.remove("hidden");
-      }
-      startHeartbeat();
-    }
-
-    /* ==========================================================================
-       CPU（AI）思考エンジン（自殺防止・論理推論・排他制御）
-       ========================================================================== */
-    function checkCpuAction() {
-      if (gameMode !== "ai") return;
-      if (gameState.phase === "ended" || gameState.phase === "busy" || isCpuThinking) return;
-
-      const current = getCurrentPlayer();
-
-      // ① CPU通常手番
-      if (gameState.phase === "action" && current.isCpu && !current.isEliminated) {
-        isCpuThinking = true;
-        addTimer(setTimeout(() => {
-          if (gameState.phase === "action" && getCurrentPlayer().id === current.id) {
-            executeCpuTurn(current);
-          }
-          isCpuThinking = false;
-        }, 850));
-        return;
-      }
-
-      // ② 賢者選択
-      if (gameState.phase === "kenja_select") {
-        const p = gameState.pendingAction;
-        if (p && p.userId) {
-          const actor = gameState.players.find(pl => pl.id === p.userId);
-          if (actor && actor.isCpu) {
-            isCpuThinking = true;
-            addTimer(setTimeout(() => {
-              if (gameState.phase === "kenja_select") {
-                executeCpuKenja(actor);
-              }
-              isCpuThinking = false;
-            }, 950));
-            return;
-          }
-        }
-      }
-
-      // ③ 死神選択
-      if (gameState.phase === "reaper_select") {
-        const p = gameState.pendingAction;
-        if (p && p.executorId) {
-          const actor = gameState.players.find(pl => pl.id === p.executorId);
-          if (actor && actor.isCpu) {
-            isCpuThinking = true;
-            addTimer(setTimeout(() => {
-              if (gameState.phase === "reaper_select") {
-                executeCpuReaper(actor);
-              }
-              isCpuThinking = false;
-            }, 1000));
-            return;
-          }
-        }
-      }
-
-      // ④ 処刑選択
-      if (gameState.phase === "execute_select") {
-        const p = gameState.pendingAction;
-        if (p && p.executorId) {
-          const actor = gameState.players.find(pl => pl.id === p.executorId);
-          if (actor && actor.isCpu) {
-            isCpuThinking = true;
-            addTimer(setTimeout(() => {
-              if (gameState.phase === "execute_select") {
-                executeCpuExecution(actor);
-              }
-              isCpuThinking = false;
-            }, 1100));
-            return;
-          }
-        }
-      }
-    }
-
-    function executeCpuTurn(cpu) {
-      if (cpu.hand.length === 0) return;
-
-      let chosenCard;
-      let otherCard;
-
-      if (cpu.hand.length === 1) {
-        chosenCard = cpu.hand[0];
-        otherCard = null;
-      } else {
-        const c1 = cpu.hand[0];
-        const c2 = cpu.hand[1];
-
-        if (c1 === 10) {
-          chosenCard = c2; otherCard = c1;
-        } else if (c2 === 10) {
-          chosenCard = c1; otherCard = c2;
-        } else {
-          const s1 = evaluateCpuCard(cpu, c1, c2);
-          const s2 = evaluateCpuCard(cpu, c2, c1);
-          if (s1 >= s2) { chosenCard = c1; otherCard = c2; }
-          else { chosenCard = c2; otherCard = c1; }
-        }
-      }
-
-      playCpuCard(cpu, chosenCard, otherCard);
-    }
-
-    function playCpuCard(cpu, chosenCard, otherCard) {
-      sounds.playPlayCard();
-
-      const needTarget = [1, 2, 3, 5, 6, 8, 9];
-      const alreadyBoyInField = (countDiscards(1) >= 1);
-      const isSecondBoy = (chosenCard === 1 && alreadyBoyInField);
-
-      if (needTarget.includes(chosenCard) && (chosenCard !== 1 || isSecondBoy)) {
-        const target = selectCpuTarget(cpu, chosenCard, otherCard);
-        if (!target) {
-          processCardPlay(cpu.id, chosenCard, null, null);
-          return;
-        }
-
-        let extra = null;
-        if (chosenCard === 2) {
-          const guessRank = guessCpuRank(cpu, target);
-          extra = { guessRank };
-        }
-
-        processCardPlay(cpu.id, chosenCard, target.id, extra);
-      } else {
-        processCardPlay(cpu.id, chosenCard, null, null);
-      }
-    }
-
-    function evaluateCpuCard(cpu, cardRank, otherCard) {
-      if (cardRank === 10) return -999;
-      let score = 50;
-
-      const alreadyBoys = countDiscards(1);
-      const isSecondBoy = (alreadyBoys >= 1);
-      const enemies = gameState.players.filter(p => p.id !== cpu.id && !p.isEliminated);
-      const unprotected = enemies.filter(p => !p.isProtected);
-
-      switch (cardRank) {
-        case 1: score = isSecondBoy ? 92 : 45; break;
-        case 2:
-          let hasKnown = false;
-          unprotected.forEach(e => {
-            if (cpu.memory && cpu.memory[e.id]) hasKnown = true;
-          });
-          score = hasKnown ? 180 : 60;
-          break;
-        case 3:
-          const unknown = unprotected.filter(e => !(cpu.memory && cpu.memory[e.id]));
-          score = unknown.length > 0 ? 68 : 30;
-          break;
-        case 4:
-          if (otherCard >= 9) score = 85;
-          else if (otherCard >= 7) score = 75;
-          else score = 65;
-          break;
-        case 5: score = gameState.deck.length > 0 ? 72 : 15; break;
-        case 6:
-          // 貴族（決闘）：残す手札が強ければスコア大、弱ければ自殺なので超低スコア
-          if (otherCard >= 9) score = 120;
-          else if (otherCard === 8) score = 95;
-          else if (otherCard === 7) score = 70;
-          else if (otherCard <= 5) score = -50; // 自殺回避
-          else score = 30;
-          break;
-        case 7: score = gameState.deck.length >= 2 ? 80 : 35; break;
-        case 8:
-          if (otherCard <= 3) score = 88;
-          else if (otherCard <= 5) score = 60;
-          else score = 15;
-          break;
-        case 9: score = gameState.deck.length > 0 ? 95 : 15; break;
-      }
-
-      if (aiDifficulty === "normal") {
-        score += (Math.random() * 16 - 8);
-      }
-
-      return score;
-    }
-
-    // 【重要改修】貴族での自殺行動防止＆知っている手札を活用するターゲット選定
-    function selectCpuTarget(cpu, cardRank, otherCard) {
-      const enemies = gameState.players.filter(p => p.id !== cpu.id && !p.isEliminated);
-      if (enemies.length === 0) return null;
-
-      const unprotected = enemies.filter(p => !p.isProtected);
-      const pool = unprotected.length > 0 ? unprotected : enemies;
-
-      // 兵士（2）：手札を知っている相手を最優先で狙い撃ち
-      if (cardRank === 2) {
-        const known = pool.find(p => cpu.memory && cpu.memory[p.id]);
-        if (known) return known;
-      }
-
-      // 占師（3）：手札を知らない相手を優先
-      if (cardRank === 3) {
-        const unknown = pool.find(p => !(cpu.memory && cpu.memory[p.id]));
-        if (unknown) return unknown;
-      }
-
-      // 貴族（6）：相手の手札を知っている場合、自分より強い相手は絶対に選ばない！
-      if (cardRank === 6) {
-        // 自分より確実に弱い相手を優先
-        const weaker = pool.find(p => cpu.memory && cpu.memory[p.id] && cpu.memory[p.id] < otherCard);
-        if (weaker) return weaker;
-
-        // 自分より強いと知っている相手は徹底除外
-        const safePool = pool.filter(p => !(cpu.memory && cpu.memory[p.id] && cpu.memory[p.id] >= otherCard));
-        if (safePool.length > 0) return safePool[Math.floor(Math.random() * safePool.length)];
-      }
-
-      // 精霊（8）：相手の手札を知っていて自分より強いなら交換指名
-      if (cardRank === 8) {
-        const stronger = pool.find(p => cpu.memory && cpu.memory[p.id] && cpu.memory[p.id] > otherCard);
-        if (stronger) return stronger;
-      }
-
-      const human = pool.find(p => !p.isCpu);
-      if (human && Math.random() < 0.6) return human;
-
-      return pool[Math.floor(Math.random() * pool.length)];
-    }
-
-    // 【改修】兵士（捜査）の宣言論理推論（Hard難易度の英雄・皇帝推論）
-    function guessCpuRank(cpu, target) {
-      if (cpu.memory && cpu.memory[target.id]) {
-        return cpu.memory[target.id];
-      }
-
-      const remainingCounts = {};
-      for (let r = 1; r <= 10; r++) remainingCounts[r] = CARDS[r].count;
-      (gameState.discardsAll || []).forEach(r => {
-        if (remainingCounts[r] > 0) remainingCounts[r]--;
-      });
-      (cpu.hand || []).forEach(r => {
-        if (remainingCounts[r] > 0) remainingCounts[r]--;
-      });
-
-      const availableRanks = [];
-      for (let r = 1; r <= 10; r++) {
-        for (let c = 0; c < remainingCounts[r]; c++) {
-          availableRanks.push(r);
-        }
-      }
-
-      if (availableRanks.length === 0) {
-        return Math.floor(Math.random() * 10) + 1;
-      }
-
-      if (aiDifficulty === "hard") {
-        // 終盤（山札が少ない）で相手の手札が出されていない場合、高ランク（10や9）を潜伏させている可能性を推論
-        if (gameState.deck.length <= 4 && availableRanks.includes(10) && Math.random() < 0.45) {
-          return 10;
-        }
-        if (gameState.deck.length <= 4 && availableRanks.includes(9) && Math.random() < 0.4) {
-          return 9;
-        }
-
-        const rankFreq = {};
-        availableRanks.forEach(r => { rankFreq[r] = (rankFreq[r] || 0) + 1; });
-        let bestR = availableRanks[0], maxF = 0;
-        for (const r in rankFreq) {
-          if (rankFreq[r] > maxF) {
-            maxF = rankFreq[r];
-            bestR = Number(r);
-          }
-        }
-        return bestR;
-      }
-
-      return availableRanks[Math.floor(Math.random() * availableRanks.length)];
-    }
-
-    function executeCpuKenja(cpu) {
-      const p = gameState.pendingAction;
-      if (!p || !p.drawnCards) return;
-      const drawn = p.drawnCards;
-
-      // 手札とのシナジーを考慮した優先度
-      const priority = [10, 9, 4, 7, 6, 5, 2, 8, 1, 3];
-      drawn.sort((a, b) => priority.indexOf(a) - priority.indexOf(b));
-      const chosen = drawn[0];
-
-      applyKenjaChoice(cpu.id, chosen);
-    }
-
-    function executeCpuReaper(cpu) {
-      const p = gameState.pendingAction;
-      if (!p) return;
-      const chosenIndex = Math.random() < 0.5 ? 0 : 1;
-      applyReaperChoice(cpu.id, p.targetId, chosenIndex);
-    }
-
-    function executeCpuExecution(cpu) {
-      const p = gameState.pendingAction;
-      if (!p || !p.targetHand) return;
-      const cards = p.targetHand;
-
-      let chosen;
-      if (p.isEmperor) {
-        if (cards.includes(10)) chosen = 10; // 皇帝は英雄を即死処刑
-        else chosen = Math.max(...cards);
-      } else {
-        // 少年は英雄を処刑すると転生されてしまうため、英雄以外を優先
-        if (cards.includes(10) && cards.some(c => c !== 10)) {
-          chosen = cards.find(c => c !== 10);
-        } else {
-          chosen = Math.max(...cards);
-        }
-      }
-
-      applyExecutionChoice(cpu.id, p.targetId, chosen, p.isEmperor);
-    }
-
-    /* ==========================================================================
-       待機モーダルハンドラ
-       ========================================================================== */
-    function handlePhaseModals() {
-      if (gameState.phase === "kenja_select") {
-        const p = gameState.pendingAction;
-        if (!p) return;
-        if (p.userId === MY_ID) {
-          showChoiceModal("【賢者：選択】", "手札に加える1枚を選択してください（残りは山札へ戻ります）", p.drawnCards, (chosen) => {
-            if (isHost) applyKenjaChoice(MY_ID, chosen);
-            else sendMsg({ type: "KENJA_SELECTED", playerId: MY_ID, chosenCard: chosen });
-          });
-        } else {
-          showWaitingNoticeModal("賢者発動中", `${p.userName} が賢者の選択を行っています...`);
-        }
-      }
-      else if (gameState.phase === "reaper_select") {
-        const p = gameState.pendingAction;
-        if (!p) return;
-        if (p.executorId === MY_ID) {
-          showReaperChoiceModal(p.targetName, (chosenIndex) => {
-            if (isHost) applyReaperChoice(p.executorId, p.targetId, chosenIndex);
-            else sendMsg({ type: "REAPER_CHOSEN", executorId: MY_ID, targetId: p.targetId, chosenIndex });
-          });
-        } else if (p.targetId === MY_ID) {
-          showWaitingNoticeModal("死神：疫病", `${p.executorName} があなたの2枚の手札から捨てるカードを選んでいます...`);
-        } else {
-          showWaitingNoticeModal("死神：疫病", `${p.executorName} が ${p.targetName} の捨てるカードを選んでいます...`);
-        }
-      }
-      else if (gameState.phase === "execute_select") {
-        const p = gameState.pendingAction;
-        if (!p) return;
-        if (p.executorId === MY_ID) {
-          showChoiceModal("【公開処刑】捨てるカードを選択", `${p.targetName} の公開手札から1枚選んでください`, p.targetHand, (chosen) => {
-            if (isHost) applyExecutionChoice(p.executorId, p.targetId, chosen, p.isEmperor);
-            else sendMsg({ type: "EXECUTE_CHOSEN", executorId: MY_ID, targetId: p.targetId, chosenCard: chosen, isEmperor: p.isEmperor });
-          });
-        } else {
-          showPublicExecutionWatchModal(p.targetName, p.targetHand, p.executorName);
-        }
-      }
-      else if (gameState.phase === "duel_show") {
-        const p = gameState.pendingAction;
-        if (p && !duelModal.classList.contains("hidden")) {
-          // モーダル表示中
-        } else if (p) {
-          showWaitingNoticeModal("貴族の決闘", `${p.p1Name} と ${p.p2Name} が密かに対決を行っています...`);
-        }
-      }
-      else if (gameState.phase === "action" || gameState.phase === "ended" || gameState.phase === "busy") {
-        if (!actionModal.classList.contains("user-opened")) {
-          actionModal.classList.add("hidden");
-        }
-      }
-    }
-
-    /* ==========================================================================
-       UI描画（正位置捨て札・レスポンシブ・トラッカー）
-       ========================================================================== */
-    function renderGame() {
-      document.getElementById("deckCountText").innerText = gameState.deck ? gameState.deck.length : 0;
-      
-      const rebornEl = document.getElementById("rebornCard");
-      if (!gameState.rebornCard) {
-        rebornEl.style.opacity = "0.2";
-        rebornEl.className = "reborn-card card-back horizontal";
-        document.getElementById("rebornText").innerText = "転生済";
-      } else if (gameState.phase === "ended") {
-        rebornEl.innerHTML = "";
-        rebornEl.className = "reborn-card horizontal";
-        rebornEl.appendChild(createCardElem(gameState.rebornCard, true));
-        rebornEl.style.opacity = "1";
-      } else {
-        rebornEl.className = "reborn-card card-back horizontal";
-        rebornEl.innerHTML = `<span class="reborn-text" id="rebornText">転生札</span>`;
-        rebornEl.style.opacity = "1";
-      }
-
-      const logBox = document.getElementById("logBox");
-      logBox.innerHTML = "";
-      (gameState.logs || []).slice(-7).reverse().forEach(log => {
-        const div = document.createElement("div");
-        div.className = "log-entry";
-        div.innerText = log;
-        logBox.appendChild(div);
-      });
-
-      const me = gameState.players.find(p => p.id === MY_ID) || gameState.players[0] || { id: MY_ID, name: myName, hand: [], discards: [] };
-      const opponents = gameState.players.filter(p => p.id !== me.id);
-      const currentP = getCurrentPlayer();
-      const isMyTurn = (currentP.id === me.id && gameState.phase === "action" && !me.isEliminated);
-
-      document.getElementById("myPlayerName").innerText = (me.name || "自分") + " (あなた)";
-      const statusBadge = document.getElementById("myStatusBadge");
-      if (me.isEliminated) {
-        statusBadge.innerText = "脱落";
-        statusBadge.className = "player-badge";
-      } else if (isMyTurn) {
-        statusBadge.innerText = "あなたの手番！";
-        statusBadge.className = "player-badge active-turn";
-      } else {
-        statusBadge.innerText = currentP.isCpu ? `${currentP.name} 思考中...` : "待機中";
-        statusBadge.className = "player-badge";
-      }
-      document.getElementById("myGuardBadge").classList.toggle("hidden", !me.isProtected);
-      document.getElementById("myKenjaBadge").classList.toggle("hidden", !me.hasKenja);
-
-      // 推理アシスト：残りカードトラッカー
-      renderCardTracker();
-
-      // 自分の捨て札
-      const myDiscardLane = document.getElementById("myDiscardLane");
-      myDiscardLane.innerHTML = "";
-      (me.discards || []).forEach((c, idx) => {
-        const cardEl = createCardElem(c, true);
-        cardEl.classList.add("my-discard-card");
-        cardEl.style.zIndex = idx + 1;
-        cardEl.title = `【${c}: ${CARDS[c]?.name}】`;
-        cardEl.onclick = () => showCardPreview(c);
-        myDiscardLane.appendChild(cardEl);
-      });
-
-      // 自分の手札（2ステップ操作対応）
-      renderMyHand();
-
-      // 相手情報バー
-      const oppBar = document.getElementById("opponentsBar");
-      oppBar.innerHTML = "";
-      opponents.forEach(opp => {
-        const isOppTurn = (currentP.id === opp.id && gameState.phase !== "ended");
-        const box = document.createElement("div");
-        box.className = `opp-badge-box ${opp.isEliminated ? "eliminated" : ""} ${isOppTurn ? "active-turn" : ""}`;
-        
-        const handCount = (opp.hand ? opp.hand.length : 0);
-        const cpuTag = opp.isCpu ? `<span class="cpu-badge">AI</span>` : "";
-        box.innerHTML = `
-          <span class="opp-name">${opp.name || "対戦相手"}${cpuTag} ${opp.isProtected ? "🛡️" : ""} ${opp.hasKenja ? "🔮" : ""} ${isOppTurn ? "★" : ""}</span>
-          <div class="opp-cards">
-            ${Array.from({ length: handCount }).map(() => `<div class="card-mini card-back" style="width:18px; height:28px;"></div>`).join("")}
-          </div>
-        `;
-        oppBar.appendChild(box);
-      });
-
-      // 相手の捨て札（改修：正位置で美しく並べる）
-      const oppFieldContainer = document.getElementById("oppFieldContainer");
-      oppFieldContainer.innerHTML = "";
-      opponents.forEach(opp => {
-        const lane = document.createElement("div");
-        lane.className = "player-discard-lane";
-        const cpuLabel = opp.isCpu ? " (AI)" : "";
-        lane.innerHTML = `
-          <div class="lane-label">${opp.name || "相手"}${cpuLabel} の捨て札 (${(opp.discards || []).length}枚)</div>
-          <div class="lane-cards" id="lane-cards-${opp.id}"></div>
-        `;
-        const cardsBox = lane.querySelector(`#lane-cards-${opp.id}`);
-        
-        (opp.discards || []).forEach((c, idx) => {
-          const cardEl = createCardElem(c, true);
-          cardEl.classList.add("opp-discard-card");
-          cardEl.style.zIndex = idx + 1;
-          cardEl.title = `【${c}: ${CARDS[c]?.name}】`;
-          cardEl.onclick = () => showCardPreview(c);
-          cardsBox.appendChild(cardEl);
-        });
-        oppFieldContainer.appendChild(lane);
-      });
-    }
-
-    function renderMyHand() {
-      const myHand = document.getElementById("myHand");
-      myHand.innerHTML = "";
-
-      const me = gameState.players.find(p => p.id === MY_ID) || gameState.players[0] || { hand: [] };
-      const currentP = getCurrentPlayer();
-      const isMyTurn = (currentP.id === me.id && gameState.phase === "action" && !me.isEliminated);
-
-      (me.hand || []).forEach(c => {
-        const el = createCardElem(c, false);
-        el.oncontextmenu = (e) => { e.preventDefault(); showCardPreview(c); };
-
-        if (selectedHandCard === c) {
-          el.classList.add("selected");
-        }
-        
-        if (!isMyTurn || c === 10) {
-          el.classList.add("disabled");
-          if (c === 10) {
-            el.onclick = () => showCardPreview(10);
-          }
-        } else {
-          el.onclick = () => selectCardForPlay(c);
-        }
-        myHand.appendChild(el);
-      });
-    }
-
-    // 推理アシスト：未公開カード一覧カウンター描画（クリックで効果説明）
-    function renderCardTracker() {
-      const container = document.getElementById("trackerItems");
-      if (!container) return;
-
-      const remainingCounts = {};
-      for (let r = 1; r <= 10; r++) {
-        remainingCounts[r] = CARDS[r].count;
-      }
-      (gameState.discardsAll || []).forEach(r => {
-        if (remainingCounts[r] > 0) remainingCounts[r]--;
-      });
-
-      container.innerHTML = "";
-      for (let r = 1; r <= 10; r++) {
-        const count = remainingCounts[r];
-        const item = document.createElement("div");
-        item.className = `tracker-item ${count === 0 ? "exhausted" : ""}`;
-        item.innerHTML = `
-          <span class="tracker-rank">${r}</span>
-          <span class="tracker-count">${count}</span>
-        `;
-        item.title = `【${r}: ${CARDS[r].name}】 残り: ${count}/${CARDS[r].count}枚 (クリックで能力確認)`;
-        item.onclick = () => showCardPreview(r);
-        container.appendChild(item);
-      }
-    }
-
-    function createCardElem(rank, isMini = false) {
-      const card = document.createElement("div");
-      card.className = isMini ? "card-mini" : "card";
-      if (!rank || rank < 1 || rank > 10) return card;
-
-      testAndSetImage(card, `No${rank}.jpg`);
-
-      const badge = document.createElement("div");
-      badge.className = "card-badge";
-      badge.innerText = `${rank}`;
-      card.appendChild(badge);
-
-      if (!isMini) {
-        const labelBox = document.createElement("div");
-        labelBox.className = "card-center-label";
-        labelBox.innerHTML = `<div>${CARDS[rank]?.name}</div><div class="card-effect-sub">【${CARDS[rank]?.sub}】</div>`;
-        card.appendChild(labelBox);
-      }
-      return card;
-    }
-
-    function addLog(msg, type = "") {
-      if (!gameState.logs) gameState.logs = [];
-      gameState.logs.push(msg);
-      renderGame();
-    }
-
-    /* ==========================================================================
-       各種モーダル表示関数
-       ========================================================================== */
-    function showReaperChoiceModal(targetName, onSelectIndex) {
-      actionModal.classList.remove("hidden");
-      actionModal.classList.remove("user-opened");
-      document.getElementById("modalTitle").innerText = `【死神：疫病】`;
-      document.getElementById("modalDesc").innerText = `${targetName} の2枚の手札（裏向き）から捨てさせるカードを選んでください。`;
-
-      const body = document.getElementById("modalBody");
-      body.innerHTML = "";
-
-      [0, 1].forEach(index => {
-        const cardBox = document.createElement("div");
-        cardBox.style.display = "flex";
-        cardBox.style.flexDirection = "column";
-        cardBox.style.alignItems = "center";
-        cardBox.style.gap = "6px";
-
-        const cardEl = document.createElement("div");
-        cardEl.className = "card card-back";
-        testAndSetImage(cardEl, "card_back.jpg");
-        cardEl.style.cursor = "pointer";
-
-        cardEl.onclick = () => {
-          actionModal.classList.add("hidden");
-          onSelectIndex(index);
-        };
-
-        const label = document.createElement("span");
-        label.innerText = `カード ${index === 0 ? "A" : "B"}`;
-        label.style.fontSize = "12px";
-        label.style.color = "var(--gold-light)";
-        label.style.fontWeight = "bold";
-
-        cardBox.appendChild(cardEl);
-        cardBox.appendChild(label);
-        body.appendChild(cardBox);
-      });
-
-      document.getElementById("modalActions").innerHTML = "";
-    }
-
-    function showReaperNoticeModal(discardedCard, remainingCard) {
-      reaperNoticeModal.classList.remove("hidden");
-      document.getElementById("reaperNoticeDesc").innerText = `死神の効果により、あなたの手札から1枚が選ばれて捨てられました！`;
-      
-      const discBox = document.getElementById("reaperDiscardedCardBox");
-      discBox.innerHTML = "";
-      discBox.appendChild(createCardElem(discardedCard, false));
-
-      const remBox = document.getElementById("reaperRemainingCardBox");
-      remBox.innerHTML = "";
-      remBox.appendChild(createCardElem(remainingCard, false));
-    }
-
-    function showDuelModal(data) {
-      duelModal.classList.remove("hidden");
-      document.getElementById("duelDesc").innerText = `${data.player1Name} vs ${data.player2Name}`;
-      const box = document.getElementById("duelCards");
-      box.innerHTML = "";
-      box.appendChild(createCardElem(data.card1, false));
-      box.appendChild(createCardElem(data.card2, false));
-
-      const resBox = document.getElementById("duelResultText");
-      if (data.card1 > data.card2) {
-        resBox.innerText = `勝者：${data.player1Name}（${data.card1} vs ${data.card2}）`;
-      } else if (data.card1 < data.card2) {
-        resBox.innerText = `勝者：${data.player2Name}（${data.card1} vs ${data.card2}）`;
-      } else {
-        resBox.innerText = `相打ち！両者脱落（${data.card1} vs ${data.card2}）`;
-      }
-    }
-
-    function showClairvoyanceModal(targetName, cards) {
-      clairvoyanceModal.classList.remove("hidden");
-      document.getElementById("clairvoyanceDesc").innerText = `${targetName} の手札`;
-      const box = document.getElementById("clairvoyanceCards");
-      box.innerHTML = "";
-      cards.forEach(c => {
-        box.appendChild(createCardElem(c, false));
-      });
-    }
-
-    function showSwapReceivedModal(senderName, card) {
-      swapNoticeModal.classList.remove("hidden");
-      document.getElementById("swapNoticeDesc").innerText = `${senderName} と精霊で手札を交換しました！新しく手札に加わったカード：`;
-      const box = document.getElementById("swapReceivedCardBox");
-      box.innerHTML = "";
-      box.appendChild(createCardElem(card, false));
-    }
-
-    function showPublicExecutionWatchModal(targetName, cards, executorName) {
-      actionModal.classList.remove("hidden");
-      actionModal.classList.remove("user-opened");
-      document.getElementById("modalTitle").innerText = `【公開処刑：全開示】`;
-      document.getElementById("modalDesc").innerText = `${targetName} の手札が開示されました。現在、${executorName} が処刑カードを選択中...`;
-      
-      const body = document.getElementById("modalBody");
-      body.innerHTML = "";
-      cards.forEach(c => {
-        const cardEl = createCardElem(c, false);
-        cardEl.style.cursor = "default";
-        body.appendChild(cardEl);
-      });
-      document.getElementById("modalActions").innerHTML = "";
-    }
-
-    function showWaitingNoticeModal(title, desc) {
-      actionModal.classList.remove("hidden");
-      actionModal.classList.remove("user-opened");
-      document.getElementById("modalTitle").innerText = title;
-      document.getElementById("modalDesc").innerText = desc;
-      const body = document.getElementById("modalBody");
-      body.innerHTML = `<div style="font-size:24px; margin:20px 0;">⏳</div>`;
-      document.getElementById("modalActions").innerHTML = "";
-    }
-
-    function showCardPreview(rank) {
-      if (!CARDS[rank]) return;
-      actionModal.classList.remove("hidden");
-      actionModal.classList.add("user-opened");
-      document.getElementById("modalTitle").innerText = `【${rank}: ${CARDS[rank].name}】`;
-      document.getElementById("modalDesc").innerText = `能力：${CARDS[rank].sub}（全${CARDS[rank].count}枚）`;
-      const body = document.getElementById("modalBody");
-      body.innerHTML = `
-        <div style="display:flex; flex-direction:column; align-items:center; gap:10px; text-align:center;">
-          <div>${createCardElem(rank, false).outerHTML}</div>
-          <div style="font-size:13px; color:#cbd5e0; line-height:1.6; max-width:320px;">${CARDS[rank].desc}</div>
+  <div class="header-actions">
+    <button class="btn" onclick="openCatalogModal()">📖 カード・ルール</button>
+    <button class="btn" id="btnShowLogs" onclick="openLogsModal()" style="display:none;">📜 ログ</button>
+    <button class="btn" id="btnBackSetup" onclick="confirmReset()" style="display:none;">⚙ 設定へ</button>
+  </div>
+</header>
+
+<main id="appRoot"></main>
+<div id="modalContainer"></div>
+
+<script>
+// ==========================================
+// 1. カード定義 & マスタデータ
+// ==========================================
+const CARDS_DATA = {
+  1:  { rank: 1,  name: '少年', sub: '革命',     count: 2, img: 'No1.jpg',  desc: '1枚目は効果なし。既に場に1枚以上出ている状態で2枚目が使用された場合、相手1人を指名し山札から1枚引かせて2枚の手札を全公開させ、1枚選んで捨てさせる（英雄を捨てさせた場合は転生）。※山札0枚時は効果を発動せずゲーム終了。' },
+  2:  { rank: 2,  name: '兵士', sub: '捜査',     count: 2, img: 'No2.jpg',  desc: '他プレイヤー1人とカードの種類を1つ宣言する。相手の手札が一致していれば対象は脱落する。（英雄を当てた場合は脱落せず転生）' },
+  3:  { rank: 3,  name: '占師', sub: '透視',     count: 2, img: 'No3.jpg',  desc: '他プレイヤー1人を指名し、そのプレイヤーの手札を非公開で見ることができる。' },
+  4:  { rank: 4,  name: '乙女', sub: '守護',     count: 2, img: 'No4.jpg',  desc: '次の自分の手番が来るまで、他プレイヤーのカードの効果を受けない（対象に選ばれても不発になる）。' },
+  5:  { rank: 5,  name: '死神', sub: '疫病',     count: 2, img: 'No5.jpg',  desc: '他プレイヤー1人を指名し山札から1枚引かせてシャッフルし、裏向きのまま1枚選んで捨てさせる（英雄が捨てられた場合は転生）。※山札0枚時は効果を発動せずゲーム終了。' },
+  6:  { rank: 6,  name: '貴族', sub: '決闘',     count: 2, img: 'No6.jpg',  desc: '他プレイヤー1人を指名し、非公開で手札を見せ合い数字の小さい方が脱落する。同じ数字の場合は両者脱落。（動画版新ルールON時は1枚目が「対面：見せ合いのみ」）' },
+  7:  { rank: 7,  name: '賢者', sub: '選択',     count: 2, img: 'No7.jpg',  desc: '次の自分の手番のドロー時、1枚引く代わりに3枚引き（山札2枚以下なら可能な限り引く）、1枚を選んで残りを山札に戻してシャッフルする。転生しても継続。' },
+  8:  { rank: 8,  name: '精霊', sub: '交換',     count: 2, img: 'No8.jpg',  desc: '他プレイヤー1人を指名し、お互いの手札を交換する。' },
+  9:  { rank: 9,  name: '皇帝', sub: '公開処刑', count: 1, img: 'No9.jpg',  desc: '他プレイヤー1人を指名し山札から1枚引かせて2枚の手札を全公開させ、1枚選んで捨てさせる。英雄を捨てさせた場合は転生させず即脱落させる。※山札0枚時は効果を発動せずゲーム終了。' },
+  10: { rank: 10, name: '英雄', sub: '潜伏・転生', count: 1, img: 'No10.jpg', desc: '自分のターンに使用することはできない。皇帝以外の効果で捨てさせられた時、持っている手札を全て捨てて「転生札」を新たな手札に加えて復活（転生）する。' }
+};
+
+// ==========================================
+// 2. ゲーム状態管理
+// ==========================================
+let settings = {
+  mode: 'cpu',       // 'cpu' | 'pass'
+  playerCount: 3,    // 2 | 3 | 4
+  nobleRule: 'std',  // 'std' (すべて決闘) | 'new' (1枚目は対面)
+  cpuLevel: 'hard'   // 'normal' | 'hard'
+};
+
+let state = {
+  gameId: 0,
+  phase: 'SETUP',    // SETUP, PASS_SCREEN, PLAY_CARD, SELECT_TARGET, MODAL_WAIT, GAME_OVER
+  deck: [],
+  reincarnationCard: null,
+  players: [],
+  currentPlayerIdx: 0,
+  selectedCard: null,
+  selectedTargetIdx: null,
+  lastActionText: '',
+  hoverInfoText: 'カードにカーソルを合わせる（または捨て札をタップ）すると効果を確認できます。',
+  logs: [],
+  winnerInfo: null
+};
+
+// ==========================================
+// 3. 画像読み込みヘルパー（ルート / Images/ 両対応）
+// ==========================================
+function handleImgError(imgEl, filename, isBack = false) {
+  if (!imgEl.dataset.triedImages) {
+    imgEl.dataset.triedImages = '1';
+    imgEl.src = './Images/' + filename;
+    return;
+  }
+  const parent = imgEl.parentElement;
+  if (!parent) return;
+  imgEl.style.display = 'none';
+  const fb = document.createElement('div');
+  if (isBack) {
+    fb.className = 'card-back-fallback';
+    fb.textContent = 'XENO';
+  } else {
+    const rank = imgEl.dataset.rank || '?';
+    const name = imgEl.dataset.name || '';
+    fb.className = 'card-fallback';
+    fb.innerHTML = `<div class="card-fallback-rank">${rank}</div><div style="font-size:0.7rem;margin-top:2px;">${name}</div>`;
+  }
+  parent.insertBefore(fb, imgEl);
+}
+
+function createCardHTML(card, sizeClass = 'card-size-lg', options = {}) {
+  const {
+    faceDown = false,
+    clickable = false,
+    disabled = false,
+    showUnplayableTag = false,
+    onClickAttr = '',
+    hoverAttr = '',
+    extraClass = ''
+  } = options;
+
+  if (faceDown) {
+    return `
+      <div class="card ${sizeClass} ${clickable ? 'card-clickable' : ''} ${extraClass}" ${onClickAttr}>
+        <img src="./card_back.jpg" alt="XENO Card Back" onerror="handleImgError(this, 'card_back.jpg', true)">
+      </div>
+    `;
+  }
+
+  const info = CARDS_DATA[card.rank];
+  return `
+    <div class="card ${sizeClass} ${clickable ? 'card-clickable' : ''} ${disabled ? 'card-disabled' : ''} ${extraClass}"
+         ${onClickAttr} ${hoverAttr}>
+      <div class="card-rank-badge">${info.rank}</div>
+      ${showUnplayableTag ? '<div class="unplayable-tag">使用不可</div>' : ''}
+      <img src="./${info.img}" alt="${info.name}" data-rank="${info.rank}" data-name="${info.name}"
+           onerror="handleImgError(this, '${info.img}', false)">
+      <div class="card-overlay-label">
+        <div class="card-name-txt">${info.name}</div>
+        <div class="card-sub-txt">${info.sub}</div>
+      </div>
+    </div>
+  `;
+}
+
+// ==========================================
+// 4. ユーティリティ & ログ
+// ==========================================
+function shuffle(array) {
+  for (let i = array.length - 1; i > 0; i--) {
+    const j = Math.floor(Math.random() * (i + 1));
+    [array[i], array[j]] = [array[j], array[i]];
+  }
+  return array;
+}
+
+function addLog(text, type = 'normal') {
+  state.logs.unshift({ text, type });
+  state.lastActionText = text;
+}
+
+function cardLabel(rank) {
+  const c = CARDS_DATA[rank];
+  return `【${c.rank}】${c.name}（${c.sub}）`;
+}
+
+function getFieldCardCount(rank) {
+  let count = 0;
+  for (const p of state.players) {
+    for (const c of p.discards) {
+      if (c.rank === rank) count++;
+    }
+  }
+  return count;
+}
+
+// ==========================================
+// 5. ゲーム初期化・セットアップ
+// ==========================================
+function renderSetup() {
+  state.phase = 'SETUP';
+  document.getElementById('btnShowLogs').style.display = 'none';
+  document.getElementById('btnBackSetup').style.display = 'none';
+
+  const root = document.getElementById('appRoot');
+  root.innerHTML = `
+    <div class="setup-screen">
+      <div class="setup-title">XENO</div>
+      <div class="setup-sub">英雄が導く、たった18枚の極限心理戦</div>
+
+      <div class="form-group">
+        <label class="form-label">プレイモード</label>
+        <div class="option-grid">
+          <button class="option-btn ${settings.mode === 'cpu' ? 'active' : ''}" onclick="setSetting('mode', 'cpu')">🤖 1人でCPU対戦</button>
+          <button class="option-btn ${settings.mode === 'pass' ? 'active' : ''}" onclick="setSetting('mode', 'pass')">👥 パス＆プレイ（対面）</button>
         </div>
+      </div>
+
+      <div class="form-group">
+        <label class="form-label">プレイ人数</label>
+        <div class="option-grid">
+          <button class="option-btn ${settings.playerCount === 2 ? 'active' : ''}" onclick="setSetting('playerCount', 2)">2人</button>
+          <button class="option-btn ${settings.playerCount === 3 ? 'active' : ''}" onclick="setSetting('playerCount', 3)">3人</button>
+          <button class="option-btn ${settings.playerCount === 4 ? 'active' : ''}" onclick="setSetting('playerCount', 4)">4人</button>
+        </div>
+      </div>
+
+      ${settings.mode === 'cpu' ? `
+      <div class="form-group">
+        <label class="form-label">CPUの思考レベル</label>
+        <div class="option-grid">
+          <button class="option-btn ${settings.cpuLevel === 'normal' ? 'active' : ''}" onclick="setSetting('cpuLevel', 'normal')">ふつう</button>
+          <button class="option-btn ${settings.cpuLevel === 'hard' ? 'active' : ''}" onclick="setSetting('cpuLevel', 'hard')">つよい（記憶・推理）</button>
+        </div>
+      </div>
+      ` : ''}
+
+      <div class="form-group">
+        <label class="form-label">【6】貴族のルール</label>
+        <div class="option-grid">
+          <button class="option-btn ${settings.nobleRule === 'std' ? 'active' : ''}" onclick="setSetting('nobleRule', 'std')">標準（すべて決闘）</button>
+          <button class="option-btn ${settings.nobleRule === 'new' ? 'active' : ''}" onclick="setSetting('nobleRule', 'new')">新ルール（1枚目：対面）</button>
+        </div>
+      </div>
+
+      <button class="btn btn-primary" style="width:100%; padding:13px; font-size:1.05rem; margin-top:8px;" onclick="startNewGame()">
+        ゲームを開始する
+      </button>
+    </div>
+  `;
+}
+
+function setSetting(key, val) {
+  settings[key] = val;
+  renderSetup();
+}
+
+function confirmReset() {
+  if (state.phase === 'GAME_OVER' || confirm('現在のゲームを終了して設定画面に戻りますか？')) {
+    state.gameId++;
+    closeModal();
+    renderSetup();
+  }
+}
+
+function startNewGame() {
+  state.gameId++;
+  closeModal();
+
+  // デッキ生成（全18枚）
+  const deck = [];
+  let uid = 1;
+  for (let rank = 1; rank <= 10; rank++) {
+    for (let i = 0; i < CARDS_DATA[rank].count; i++) {
+      deck.push({ id: uid++, rank });
+    }
+  }
+  shuffle(deck);
+
+  // プレイヤー初期化
+  const players = [];
+  for (let i = 0; i < settings.playerCount; i++) {
+    const isHuman = settings.mode === 'pass' ? true : (i === 0);
+    const name = settings.mode === 'pass'
+      ? `プレイヤー ${i + 1}`
+      : (i === 0 ? 'あなた' : `CPU ${i}`);
+    players.push({
+      id: i,
+      name,
+      isHuman,
+      hand: [deck.pop()],
+      discards: [],
+      alive: true,
+      protected: false,
+      sageActive: false,
+      knownCards: {} // CPU用の記憶：{ targetId: rank }
+    });
+  }
+
+  // 転生札を1枚除外
+  const reincarnationCard = deck.pop();
+
+  state.deck = deck;
+  state.reincarnationCard = reincarnationCard;
+  state.players = players;
+  state.currentPlayerIdx = 0;
+  state.selectedCard = null;
+  state.selectedTargetIdx = null;
+  state.logs = [];
+  state.winnerInfo = null;
+  state.hoverInfoText = 'カードにカーソルを合わせる（または捨て札をタップ）すると効果を確認できます。';
+
+  addLog(`ゲーム開始！（${settings.playerCount}人プレイ / 山札残り${deck.length}枚 / 転生札1枚セット）`, 'reborn');
+
+  document.getElementById('btnShowLogs').style.display = 'inline-flex';
+  document.getElementById('btnBackSetup').style.display = 'inline-flex';
+
+  beginTurnFlow();
+}
+
+// ==========================================
+// 6. ターン進行・ドローフェーズ
+// ==========================================
+function beginTurnFlow() {
+  const activePlayers = state.players.filter(p => p.alive);
+  if (activePlayers.length <= 1) {
+    finishGame(activePlayers.length === 1
+      ? `最後まで生き残った ${activePlayers[0].name} の勝利！`
+      : '全員が脱落したため、引き分け（DRAW）となりました。');
+    return;
+  }
+
+  if (state.deck.length === 0) {
+    finishGame('山札がなくなったため、生き残ったプレイヤーで手札を公開し勝敗を決定します！');
+    return;
+  }
+
+  const player = state.players[state.currentPlayerIdx];
+  // 自分の番が来たので乙女の守護解除
+  if (player.protected) {
+    player.protected = false;
+  }
+
+  if (settings.mode === 'pass' && player.isHuman) {
+    state.phase = 'PASS_SCREEN';
+    renderGameBoard();
+  } else {
+    executeDrawPhase();
+  }
+}
+
+function proceedFromPassScreen() {
+  executeDrawPhase();
+}
+
+function executeDrawPhase() {
+  const player = state.players[state.currentPlayerIdx];
+
+  // 賢者効果のチェック
+  if (player.sageActive) {
+    player.sageActive = false;
+    const drawCount = Math.min(3, state.deck.length);
+    const drawnCards = [];
+    for (let i = 0; i < drawCount; i++) {
+      drawnCards.push(state.deck.pop());
+    }
+
+    if (player.isHuman) {
+      state.phase = 'MODAL_WAIT';
+      renderGameBoard();
+      showSageChoiceModal(player, drawnCards);
+      return;
+    } else {
+      // CPUの賢者選択
+      const chosenIdx = chooseBestSageCard(player, drawnCards);
+      const chosen = drawnCards.splice(chosenIdx, 1)[0];
+      player.hand.push(chosen);
+      drawnCards.forEach(c => state.deck.push(c));
+      shuffle(state.deck);
+      addLog(`${player.name} は【7】賢者の効果で山札から${drawCount}枚見て1枚を選択した。`);
+    }
+  } else {
+    // 通常ドロー
+    player.hand.push(state.deck.pop());
+  }
+
+  state.phase = 'PLAY_CARD';
+  renderGameBoard();
+
+  if (!player.isHuman) {
+    const gid = state.gameId;
+    setTimeout(() => {
+      if (state.gameId !== gid) return;
+      executeCpuTurn();
+    }, 850);
+  }
+}
+
+function showSageChoiceModal(player, drawnCards) {
+  const container = document.getElementById('modalContainer');
+  container.innerHTML = `
+    <div class="modal-backdrop">
+      <div class="modal-box">
+        <div class="modal-title">【7】賢者：選択 の発動</div>
+        <div class="modal-desc">
+          山札から引いた ${drawnCards.length} 枚のうち、手札に加えるカードを1枚選んでください。<br>
+          （選ばれなかったカードは山札に戻りシャッフルされます）
+        </div>
+        <div class="modal-cards-row">
+          ${drawnCards.map((c, idx) => createCardHTML(c, 'card-size-lg', {
+            clickable: true,
+            onClickAttr: `onclick="window._onSageSelect(${idx})"`
+          })).join('')}
+        </div>
+        <div style="font-size:0.8rem; color:var(--text-muted);">
+          現在の手札：${cardLabel(player.hand[0].rank)}
+        </div>
+      </div>
+    </div>
+  `;
+
+  window._onSageSelect = (idx) => {
+    const chosen = drawnCards.splice(idx, 1)[0];
+    player.hand.push(chosen);
+    drawnCards.forEach(c => state.deck.push(c));
+    shuffle(state.deck);
+    addLog(`${player.name} は【7】賢者の効果で${drawnCards.length + 1}枚から1枚を選択し、残りを山札に戻した。`);
+    closeModal();
+    state.phase = 'PLAY_CARD';
+    renderGameBoard();
+  };
+}
+
+// ==========================================
+// 7. カード使用と効果処理
+// ==========================================
+function onHumanCardClick(cardId) {
+  if (state.phase !== 'PLAY_CARD') return;
+  const player = state.players[state.currentPlayerIdx];
+  if (!player.isHuman) return;
+
+  const cardIdx = player.hand.findIndex(c => c.id === cardId);
+  if (cardIdx === -1) return;
+  const card = player.hand[cardIdx];
+
+  if (card.rank === 10) {
+    alert('【10】英雄は自分から場に出すことはできません。もう一方のカードを使用してください。');
+    return;
+  }
+
+  playCard(player, card);
+}
+
+function playCard(player, card) {
+  // 既に場に出ている枚数チェック（捨てる前にカウント）
+  const boyCountBefore = getFieldCardCount(1);
+  const nobleCountBefore = getFieldCardCount(6);
+
+  // 手札から捨て札へ移動
+  const idx = player.hand.findIndex(c => c.id === card.id);
+  player.hand.splice(idx, 1);
+  player.discards.push(card);
+  state.selectedCard = card;
+
+  // 全CPUの記憶更新：このプレイヤーが出したカードを記憶から除外（変わっている可能性があるため）
+  updateMemoryOnCardPlayed(player.id, card.rank);
+
+  // 効果なしのシンプルカードまたは山札0枚終了判定
+  if (card.rank === 4) {
+    player.protected = true;
+    addLog(`${player.name} が ${cardLabel(4)} を使用。次の手番まで他プレイヤーの効果を受けない。`);
+    endTurn();
+    return;
+  }
+
+  if (card.rank === 7) {
+    player.sageActive = true;
+    addLog(`${player.name} が ${cardLabel(7)} を使用。次の手番で3枚から1枚を選択できる。`);
+    endTurn();
+    return;
+  }
+
+  if (card.rank === 1 && boyCountBefore === 0) {
+    addLog(`${player.name} が1枚目の ${cardLabel(1)} を使用。（効果は発動しない）`);
+    endTurn();
+    return;
+  }
+
+  // 山札0枚の状態で「少年2枚目」「死神」「皇帝」を使用した場合の即終了ルール
+  if (state.deck.length === 0 && (card.rank === 1 || card.rank === 5 || card.rank === 9)) {
+    addLog(`${player.name} が ${cardLabel(card.rank)} を使用したが、山札が0枚のため効果を発動せずゲーム終了！`, 'important');
+    finishGame('山札が0枚の時に山札を引くカードが使用されたため、即座にゲーム終了となりました。');
+    return;
+  }
+
+  // ターゲット指定が必要なカード（1(2枚目), 2, 3, 5, 6, 8, 9）
+  const context = { boyCountBefore, nobleCountBefore };
+  if (player.isHuman) {
+    state.phase = 'SELECT_TARGET';
+    state.pendingContext = context;
+    renderGameBoard();
+  } else {
+    const target = chooseCpuTarget(player, card, context);
+    resolveCardTarget(player, card, target, context);
+  }
+}
+
+function onSelectTargetClick(targetPlayerId) {
+  if (state.phase !== 'SELECT_TARGET') return;
+  const player = state.players[state.currentPlayerIdx];
+  const target = state.players[targetPlayerId];
+  if (!target || !target.alive || target.id === player.id) return;
+
+  resolveCardTarget(player, state.selectedCard, target, state.pendingContext);
+}
+
+function resolveCardTarget(actor, card, target, context) {
+  // 乙女の守護チェック
+  if (target.protected) {
+    addLog(`${actor.name} が ${target.name} に ${cardLabel(card.rank)} を使用したが、${target.name} は【4】乙女の守護により無効化した！`);
+    if (actor.isHuman) {
+      showInfoModal('効果無効（守護）', `${target.name} は【4】乙女の効果で守られているため、${cardLabel(card.rank)} の効果は発動しませんでした。`, () => endTurn());
+    } else {
+      endTurn();
+    }
+    return;
+  }
+
+  switch (card.rank) {
+    case 2: // 兵士：捜査
+      handleSoldierEffect(actor, target);
+      break;
+    case 3: // 占師：透視
+      handleDivinerEffect(actor, target);
+      break;
+    case 5: // 死神：疫病
+      handleReaperEffect(actor, target);
+      break;
+    case 6: // 貴族：決闘 / 対面
+      handleNobleEffect(actor, target, context.nobleCountBefore);
+      break;
+    case 8: // 精霊：交換
+      handleSpiritEffect(actor, target);
+      break;
+    case 1: // 少年（2枚目）：革命
+    case 9: // 皇帝：公開処刑
+      handleExecutionEffect(actor, target, card.rank === 9);
+      break;
+  }
+}
+
+// --- 【2】兵士：捜査 ---
+function handleSoldierEffect(actor, target) {
+  if (actor.isHuman) {
+    state.phase = 'MODAL_WAIT';
+    renderGameBoard();
+    const container = document.getElementById('modalContainer');
+    let btns = '';
+    for (let r = 1; r <= 10; r++) {
+      const c = CARDS_DATA[r];
+      btns += `
+        <button class="guess-btn" onclick="window._onSoldierGuess(${r})">
+          <span class="guess-num">${r}</span>
+          <span>${c.name}（${c.sub}）</span>
+        </button>
       `;
-      document.getElementById("modalActions").innerHTML = `<button class="btn btn-secondary" onclick="actionModal.classList.add('hidden'); actionModal.classList.remove('user-opened');">閉じる</button>`;
     }
+    container.innerHTML = `
+      <div class="modal-backdrop">
+        <div class="modal-box">
+          <div class="modal-title">【2】兵士：捜査</div>
+          <div class="modal-desc">${target.name} が持っていると思うカードを1つ宣言してください。</div>
+          <div class="guess-grid">${btns}</div>
+        </div>
+      </div>
+    `;
+    window._onSoldierGuess = (guessRank) => {
+      closeModal();
+      executeSoldierGuess(actor, target, guessRank);
+    };
+  } else {
+    const guessRank = chooseCpuSoldierGuess(actor, target);
+    executeSoldierGuess(actor, target, guessRank);
+  }
+}
 
-    function showTargetSelectModal(cardRank, targetPlayers, onSelect) {
-      actionModal.classList.remove("hidden");
-      actionModal.classList.add("user-opened");
-      document.getElementById("modalTitle").innerText = `【${cardRank}: ${CARDS[cardRank]?.name}】の対象選択`;
-      document.getElementById("modalDesc").innerText = "効果を適用する相手を選択してください。";
-
-      const body = document.getElementById("modalBody");
-      body.innerHTML = "";
-      targetPlayers.forEach(tp => {
-        const btn = document.createElement("button");
-        btn.className = "btn btn-gold";
-        btn.innerText = `${tp.name} ${tp.isProtected ? "🛡️(守護中)" : ""}`;
-        btn.onclick = () => {
-          if (cardRank === 2) {
-            showGuessRankModal(tp.name, (guessRank) => {
-              actionModal.classList.add("hidden");
-              actionModal.classList.remove("user-opened");
-              onSelect(tp.id, { guessRank });
-            });
-          } else {
-            actionModal.classList.add("hidden");
-            actionModal.classList.remove("user-opened");
-            onSelect(tp.id, null);
-          }
-        };
-        body.appendChild(btn);
-      });
-      document.getElementById("modalActions").innerHTML = `<button class="btn btn-secondary" onclick="actionModal.classList.add('hidden'); actionModal.classList.remove('user-opened');">キャンセル</button>`;
+function executeSoldierGuess(actor, target, guessRank) {
+  const actual = target.hand[0];
+  if (actual.rank === guessRank) {
+    if (actual.rank === 10) {
+      addLog(`${actor.name} が【2】兵士で ${target.name} の ${cardLabel(10)} を言い当てた！`, 'reborn');
+      triggerReincarnation(target, `${actor.name} に【10】英雄を当てられたため、`, () => endTurn());
+    } else {
+      addLog(`${actor.name} が【2】兵士で ${target.name} の ${cardLabel(guessRank)} を言い当てた！ ${target.name} は脱落！`, 'important');
+      eliminatePlayer(target, `${actor.name} の【2】兵士に手札を当てられた`, () => endTurn());
     }
+  } else {
+    addLog(`${actor.name} が【2】兵士で ${target.name} に「${CARDS_DATA[guessRank].name}(${guessRank})」を宣言したが外れた。`);
+    if (actor.isHuman) {
+      showInfoModal('捜査結果', `${target.name} の手札は ${cardLabel(guessRank)} ではありませんでした。`, () => endTurn());
+    } else {
+      endTurn();
+    }
+  }
+}
 
-    function showGuessRankModal(targetName, onGuess) {
-      document.getElementById("modalTitle").innerText = `【兵士：捜査】`;
-      document.getElementById("modalDesc").innerText = `${targetName} の手札を推理して宣言してください（1〜10）`;
-      const body = document.getElementById("modalBody");
-      body.innerHTML = "";
-      for (let r = 1; r <= 10; r++) {
-        const btn = document.createElement("button");
-        btn.className = "btn btn-primary";
-        btn.style.margin = "3px";
-        btn.innerText = `${r}: ${CARDS[r]?.name}`;
-        btn.onclick = () => onGuess(r);
-        body.appendChild(btn);
+// --- 【3】占師：透視 ---
+function handleDivinerEffect(actor, target) {
+  const targetCard = target.hand[0];
+  addLog(`${actor.name} が【3】占師で ${target.name} の手札を透視した。`);
+
+  if (!actor.isHuman) {
+    actor.knownCards[target.id] = targetCard.rank;
+    endTurn();
+  } else {
+    state.phase = 'MODAL_WAIT';
+    renderGameBoard();
+    const container = document.getElementById('modalContainer');
+    container.innerHTML = `
+      <div class="modal-backdrop">
+        <div class="modal-box">
+          <div class="modal-title">【3】占師：透視</div>
+          <div class="modal-desc">${target.name} の現在の手札（他のプレイヤーには非公開）</div>
+          <div class="modal-cards-row">
+            ${createCardHTML(targetCard, 'card-size-lg')}
+          </div>
+          <div class="modal-desc" style="font-size:0.84rem; color:var(--gold-light);">
+            ${cardLabel(targetCard.rank)}
+          </div>
+          <button class="btn btn-primary" onclick="closeModal(); endTurn();">確認してターン終了</button>
+        </div>
+      </div>
+    `;
+  }
+}
+
+// --- 【5】死神：疫病 ---
+function handleReaperEffect(actor, target) {
+  target.hand.push(state.deck.pop());
+  // どちらが元の手札か分からないようにシャッフル
+  shuffle(target.hand);
+
+  if (actor.isHuman) {
+    state.phase = 'MODAL_WAIT';
+    renderGameBoard();
+    const container = document.getElementById('modalContainer');
+    container.innerHTML = `
+      <div class="modal-backdrop">
+        <div class="modal-box">
+          <div class="modal-title">【5】死神：疫病</div>
+          <div class="modal-desc">
+            ${target.name} は山札から1枚引き、手札をシャッフルしました。<br>
+            捨てさせるカードを裏向きのまま1枚選んでください。
+          </div>
+          <div class="modal-cards-row">
+            ${target.hand.map((c, idx) => createCardHTML(c, 'card-size-lg', {
+              faceDown: true,
+              clickable: true,
+              onClickAttr: `onclick="window._onReaperPick(${idx})"`
+            })).join('')}
+          </div>
+        </div>
+      </div>
+    `;
+    window._onReaperPick = (idx) => {
+      closeModal();
+      finalizeReaper(actor, target, idx);
+    };
+  } else {
+    const pickIdx = Math.floor(Math.random() * 2);
+    finalizeReaper(actor, target, pickIdx);
+  }
+}
+
+function finalizeReaper(actor, target, pickIdx) {
+  const discarded = target.hand.splice(pickIdx, 1)[0];
+  target.discards.push(discarded);
+  clearPlayerMemory(target.id);
+
+  if (discarded.rank === 10) {
+    addLog(`${actor.name} の【5】死神により、${target.name} の ${cardLabel(10)} が捨てられた！`, 'reborn');
+    triggerReincarnation(target, `${actor.name} の【5】死神で【10】英雄が捨てられたため、`, () => endTurn());
+  } else {
+    addLog(`${actor.name} の【5】死神により、${target.name} は ${cardLabel(discarded.rank)} を捨てた。`);
+    if (actor.isHuman || target.isHuman) {
+      showInfoModal('疫病の結果', `${target.name} から捨てられたカードは ${cardLabel(discarded.rank)} でした。`, () => endTurn());
+    } else {
+      endTurn();
+    }
+  }
+}
+
+// --- 【6】貴族：決闘 / 対面 ---
+function handleNobleEffect(actor, target, nobleCountBefore) {
+  const isFaceToFace = (settings.nobleRule === 'new' && nobleCountBefore === 0);
+  const myCard = actor.hand[0];
+  const oppCard = target.hand[0];
+
+  // CPU同士の記憶更新
+  if (!actor.isHuman) actor.knownCards[target.id] = oppCard.rank;
+  if (!target.isHuman) target.knownCards[actor.id] = myCard.rank;
+
+  if (isFaceToFace) {
+    addLog(`${actor.name} が【6】貴族（1枚目：対面）を使用し、${target.name} とお互いに手札を見せ合った。`);
+    if (actor.isHuman || target.isHuman) {
+      const showBoth = settings.mode === 'cpu' || confirmPassSecret(`${actor.name} と ${target.name} だけで画面を確認してください。`);
+      if (showBoth) {
+        showDuelModal('【6】貴族：対面（見せ合い）', actor, myCard, target, oppCard, '両者の手札を確認しました（1枚目のため決闘は起きません）。', () => endTurn());
+      } else {
+        endTurn();
       }
-      document.getElementById("modalActions").innerHTML = `<button class="btn btn-secondary" onclick="actionModal.classList.add('hidden'); actionModal.classList.remove('user-opened');">キャンセル</button>`;
+    } else {
+      endTurn();
+    }
+    return;
+  }
+
+  // 決闘ロジック
+  let resultMsg = '';
+  let actionFn = null;
+
+  if (myCard.rank > oppCard.rank) {
+    resultMsg = `${actor.name}（${myCard.rank}）の勝利！ ${target.name}（${oppCard.rank}）は脱落！`;
+    actionFn = () => {
+      addLog(`${actor.name} と ${target.name} が【6】貴族で対決し、${target.name} が脱落した！`, 'important');
+      eliminatePlayer(target, '【6】貴族の決闘で敗北した', () => endTurn());
+    };
+  } else if (myCard.rank < oppCard.rank) {
+    resultMsg = `${target.name}（${oppCard.rank}）の勝利！ ${actor.name}（${myCard.rank}）は脱落！`;
+    actionFn = () => {
+      addLog(`${actor.name} と ${target.name} が【6】貴族で対決し、${actor.name} が脱落した！`, 'important');
+      eliminatePlayer(actor, '【6】貴族の決闘で敗北した', () => endTurn());
+    };
+  } else {
+    resultMsg = `両者とも同じ強さ（${myCard.rank}）！ 相打ちにより両者脱落！`;
+    actionFn = () => {
+      addLog(`${actor.name} と ${target.name} が【6】貴族で対決し、同数字のため相打ちで両者脱落！`, 'important');
+      eliminateTwoPlayers(actor, target, () => endTurn());
+    };
+  }
+
+  if (actor.isHuman || target.isHuman) {
+    showDuelModal('【6】貴族：決闘', actor, myCard, target, oppCard, resultMsg, actionFn);
+  } else {
+    actionFn();
+  }
+}
+
+function confirmPassSecret(msg) {
+  return true;
+}
+
+function showDuelModal(title, p1, c1, p2, c2, resultMsg, onDone) {
+  state.phase = 'MODAL_WAIT';
+  renderGameBoard();
+  const container = document.getElementById('modalContainer');
+  container.innerHTML = `
+    <div class="modal-backdrop">
+      <div class="modal-box">
+        <div class="modal-title">${title}</div>
+        <div class="modal-desc" style="font-size:0.82rem; color:var(--text-muted);">
+          ※この決闘は当事者間のみ非公開で行われます（敗北者の手札は脱落時に公開されます）
+        </div>
+        <div class="modal-cards-row" style="align-items:center;">
+          <div style="display:flex; flex-direction:column; align-items:center; gap:6px;">
+            <div style="font-weight:700; color:var(--gold-light);">${p1.name}</div>
+            ${createCardHTML(c1, 'card-size-lg')}
+          </div>
+          <div style="font-family:'Cinzel',serif; font-size:1.5rem; color:var(--gold); font-weight:800;">VS</div>
+          <div style="display:flex; flex-direction:column; align-items:center; gap:6px;">
+            <div style="font-weight:700; color:var(--gold-light);">${p2.name}</div>
+            ${createCardHTML(c2, 'card-size-lg')}
+          </div>
+        </div>
+        <div class="modal-desc" style="font-weight:700; color:#fff;">${resultMsg}</div>
+        <button class="btn btn-primary" onclick="window._onDuelDone()">次へ進む</button>
+      </div>
+    </div>
+  `;
+  window._onDuelDone = () => {
+    closeModal();
+    onDone();
+  };
+}
+
+// --- 【8】精霊：交換 ---
+function handleSpiritEffect(actor, target) {
+  const actorCard = actor.hand[0];
+  const targetCard = target.hand[0];
+
+  actor.hand[0] = targetCard;
+  target.hand[0] = actorCard;
+
+  // CPU記憶更新：お互いが相手の新しいカードを知っている状態になる
+  clearPlayerMemory(actor.id);
+  clearPlayerMemory(target.id);
+  if (!actor.isHuman) actor.knownCards[target.id] = actorCard.rank;
+  if (!target.isHuman) target.knownCards[actor.id] = targetCard.rank;
+
+  addLog(`${actor.name} が【8】精霊を使用し、${target.name} と手札を交換した！`);
+
+  if (actor.isHuman || target.isHuman) {
+    const msg = actor.isHuman
+      ? `${target.name} と手札を交換しました！あなたの新しい手札は ${cardLabel(targetCard.rank)} です。`
+      : `${actor.name} の【8】精霊により、手札が交換されました！あなたの新しい手札は ${cardLabel(actorCard.rank)} です。`;
+    showInfoModal('【8】精霊：交換', msg, () => endTurn());
+  } else {
+    endTurn();
+  }
+}
+
+// --- 【9】皇帝 / 【1】少年2枚目：公開処刑 ---
+function handleExecutionEffect(actor, target, isEmperor) {
+  target.hand.push(state.deck.pop());
+  const title = isEmperor ? '【9】皇帝：公開処刑' : '【1】少年（2枚目）：公開処刑';
+  addLog(`${actor.name} が ${title} を ${target.name} に使用！ ${target.name} の手札が公開された（${cardLabel(target.hand[0].rank)} / ${cardLabel(target.hand[1].rank)}）。`);
+
+  if (actor.isHuman) {
+    state.phase = 'MODAL_WAIT';
+    renderGameBoard();
+    const container = document.getElementById('modalContainer');
+    container.innerHTML = `
+      <div class="modal-backdrop">
+        <div class="modal-box">
+          <div class="modal-title">${title}</div>
+          <div class="modal-desc">
+            ${target.name} の手札が全プレイヤーに公開されました。<br>
+            捨てさせるカードを1枚選択してください。
+          </div>
+          <div class="modal-cards-row">
+            ${target.hand.map((c, idx) => createCardHTML(c, 'card-size-lg', {
+              clickable: true,
+              onClickAttr: `onclick="window._onExecPick(${idx})"`
+            })).join('')}
+          </div>
+        </div>
+      </div>
+    `;
+    window._onExecPick = (idx) => {
+      closeModal();
+      finalizeExecution(actor, target, idx, isEmperor);
+    };
+  } else {
+    // CPUの選択：皇帝で英雄があるなら必ず英雄。基本は強い方のカードを捨てる
+    let pickIdx = target.hand[0].rank >= target.hand[1].rank ? 0 : 1;
+    // もし少年2枚目の時、相手が英雄(10)＋強いカード(9等)を持っていて…という場合も大きい10を捨てさせて転生させるか9を落とすか。基本10を落とす。
+    finalizeExecution(actor, target, pickIdx, isEmperor);
+  }
+}
+
+function finalizeExecution(actor, target, pickIdx, isEmperor) {
+  const discarded = target.hand.splice(pickIdx, 1)[0];
+  target.discards.push(discarded);
+
+  // 残ったカードも公開状態だったので全CPUが知る
+  const remaining = target.hand[0];
+  state.players.forEach(p => {
+    if (!p.isHuman && p.id !== target.id && p.alive) {
+      p.knownCards[target.id] = remaining.rank;
+    }
+  });
+
+  if (discarded.rank === 10) {
+    if (isEmperor) {
+      addLog(`【9】皇帝の公開処刑により ${target.name} の【10】英雄が処刑された！ 転生できず即脱落！`, 'important');
+      eliminatePlayer(target, '【9】皇帝の公開処刑で【10】英雄を捨てさせられたため転生不可', () => endTurn());
+    } else {
+      addLog(`【1】少年の公開処刑により ${target.name} の【10】英雄が捨てられた！`, 'reborn');
+      triggerReincarnation(target, `${actor.name} の【1】少年で【10】英雄を捨てさせられたため、`, () => endTurn());
+    }
+  } else {
+    addLog(`${actor.name} は ${target.name} の ${cardLabel(discarded.rank)} を捨てさせた。`);
+    if (!actor.isHuman) {
+      // CPUが人間の手札を公開処刑した時は、人間にも結果を見せる
+      showInfoModal(isEmperor ? '皇帝：公開処刑' : '少年：公開処刑',
+        `${actor.name} が ${target.name} の手札（${cardLabel(discarded.rank)} / ${cardLabel(remaining.rank)}）を公開し、${cardLabel(discarded.rank)} を捨てさせました。`,
+        () => endTurn());
+    } else {
+      endTurn();
+    }
+  }
+}
+
+// ==========================================
+// 8. 転生 & 脱落処理
+// ==========================================
+function triggerReincarnation(target, prefixReason, onDone) {
+  // 手札をすべて捨て札へ
+  while (target.hand.length > 0) {
+    target.discards.push(target.hand.pop());
+  }
+  clearPlayerMemory(target.id);
+
+  if (state.reincarnationCard) {
+    target.hand.push(state.reincarnationCard);
+    state.reincarnationCard = null;
+    addLog(`${target.name} は転生札を手札に加えて復活（転生）した！`, 'reborn');
+
+    state.phase = 'MODAL_WAIT';
+    renderGameBoard();
+    const container = document.getElementById('modalContainer');
+    container.innerHTML = `
+      <div class="modal-backdrop">
+        <div class="modal-box">
+          <div class="modal-title" style="color:var(--gold-light);">✨ 英雄の転生 ✨</div>
+          <div class="modal-desc">
+            ${prefixReason}<br>
+            <strong>${target.name}</strong> は手札を全て捨て、<br>
+            除外されていた「転生札」を新たな手札として復活しました！
+          </div>
+          ${(target.isHuman && settings.mode === 'cpu') ? `
+            <div style="font-size:0.85rem; color:var(--gold);">あなたの新しい手札</div>
+            <div class="modal-cards-row">${createCardHTML(target.hand[0], 'card-size-lg')}</div>
+          ` : ''}
+          <button class="btn btn-primary" onclick="window._onRebornOk()">続ける</button>
+        </div>
+      </div>
+    `;
+    window._onRebornOk = () => {
+      closeModal();
+      onDone();
+    };
+  } else {
+    // 理論上発生しないが念のため
+    eliminatePlayer(target, '転生札が存在しなかった', onDone);
+  }
+}
+
+function eliminatePlayer(target, reason, onDone) {
+  target.alive = false;
+  target.protected = false;
+  target.sageActive = false;
+  const revealed = [];
+  while (target.hand.length > 0) {
+    const c = target.hand.pop();
+    target.discards.push(c);
+    revealed.push(cardLabel(c.rank));
+  }
+  clearPlayerMemory(target.id);
+
+  showInfoModal('プレイヤー脱落',
+    `<strong>${target.name}</strong> が脱落しました！<br>理由：${reason}<br>公開され捨てられた手札：${revealed.join(', ') || 'なし'}`,
+    onDone);
+}
+
+function eliminateTwoPlayers(p1, p2, onDone) {
+  [p1, p2].forEach(p => {
+    p.alive = false;
+    p.protected = false;
+    p.sageActive = false;
+    while (p.hand.length > 0) {
+      p.discards.push(p.hand.pop());
+    }
+    clearPlayerMemory(p.id);
+  });
+  showInfoModal('両者脱落',
+    `<strong>${p1.name}</strong> と <strong>${p2.name}</strong> が相打ちとなり、両者とも脱落しました！`,
+    onDone);
+}
+
+function showInfoModal(title, htmlDesc, onDone) {
+  state.phase = 'MODAL_WAIT';
+  renderGameBoard();
+  const container = document.getElementById('modalContainer');
+  container.innerHTML = `
+    <div class="modal-backdrop">
+      <div class="modal-box">
+        <div class="modal-title">${title}</div>
+        <div class="modal-desc">${htmlDesc}</div>
+        <button class="btn btn-primary" onclick="window._onInfoModalOk()">OK</button>
+      </div>
+    </div>
+  `;
+  window._onInfoModalOk = () => {
+    closeModal();
+    onDone();
+  };
+}
+
+// ==========================================
+// 9. ターン終了・勝敗判定
+// ==========================================
+function endTurn() {
+  const alivePlayers = state.players.filter(p => p.alive);
+
+  if (alivePlayers.length === 0) {
+    finishGame('全てのプレイヤーが脱落したため、引き分け（DRAW）となりました！');
+    return;
+  }
+
+  if (alivePlayers.length === 1) {
+    finishGame(`最後まで生き残った <strong>${alivePlayers[0].name}</strong> の勝利です！`);
+    return;
+  }
+
+  if (state.deck.length === 0) {
+    finishGame('山札がなくなったためゲーム終了！生き残ったプレイヤーで手札を比較します。');
+    return;
+  }
+
+  // 次の生存プレイヤーへ
+  let nextIdx = (state.currentPlayerIdx + 1) % state.players.length;
+  while (!state.players[nextIdx].alive) {
+    nextIdx = (nextIdx + 1) % state.players.length;
+  }
+  state.currentPlayerIdx = nextIdx;
+  state.selectedCard = null;
+  state.pendingContext = null;
+
+  beginTurnFlow();
+}
+
+function finishGame(reasonText) {
+  state.phase = 'GAME_OVER';
+  const alivePlayers = state.players.filter(p => p.alive);
+
+  let winners = [];
+  let isDraw = false;
+
+  if (alivePlayers.length === 0) {
+    isDraw = true;
+  } else if (alivePlayers.length === 1) {
+    winners = [alivePlayers[0]];
+  } else {
+    let maxRank = -1;
+    alivePlayers.forEach(p => {
+      if (p.hand[0] && p.hand[0].rank > maxRank) {
+        maxRank = p.hand[0].rank;
+      }
+    });
+    winners = alivePlayers.filter(p => p.hand[0] && p.hand[0].rank === maxRank);
+    if (winners.length > 1) {
+      isDraw = true;
+    }
+  }
+
+  let headline = '';
+  if (isDraw) {
+    headline = 'DRAW（引き分け）';
+  } else {
+    headline = `🏆 ${winners[0].name} の勝利！`;
+  }
+
+  state.winnerInfo = { headline, reasonText, winners, isDraw };
+  addLog(`ゲーム終了：${headline} (${reasonText.replace(/<[^>]+>/g, '')})`, 'reborn');
+  renderGameBoard();
+  showResultModal();
+}
+
+function showResultModal() {
+  const { headline, reasonText, winners, isDraw } = state.winnerInfo;
+  const container = document.getElementById('modalContainer');
+
+  const rowsHTML = state.players.map(p => {
+    const isWinner = !isDraw && winners.some(w => w.id === p.id);
+    const handCard = p.hand[0];
+    return `
+      <div class="result-row ${isWinner ? 'winner' : ''}">
+        <div style="text-align:left;">
+          <div style="font-weight:700; font-size:1rem;">
+            ${isWinner ? '👑 ' : ''}${p.name}
+            ${!p.alive ? '<span class="badge badge-dead" style="margin-left:6px;">脱落</span>' : ''}
+          </div>
+          <div style="font-size:0.8rem; color:var(--text-muted); margin-top:2px;">
+            ${p.alive && handCard ? `最終手札：${cardLabel(handCard.rank)}` : '手札なし（脱落済み）'}
+          </div>
+        </div>
+        ${p.alive && handCard ? createCardHTML(handCard, 'card-size-sm') : ''}
+      </div>
+    `;
+  }).join('');
+
+  const reincarnationHTML = state.reincarnationCard
+    ? `<div style="font-size:0.8rem; color:var(--text-muted); margin-top:4px;">未使用だった転生札：${cardLabel(state.reincarnationCard.rank)}</div>`
+    : `<div style="font-size:0.8rem; color:var(--gold-light); margin-top:4px;">転生札はゲーム内で使用されました</div>`;
+
+  container.innerHTML = `
+    <div class="modal-backdrop">
+      <div class="modal-box">
+        <div class="modal-title" style="font-size:1.5rem;">${headline}</div>
+        <div class="modal-desc">${reasonText}</div>
+        <div class="result-players">${rowsHTML}</div>
+        ${reincarnationHTML}
+        <div style="display:flex; gap:10px; justify-content:center; margin-top:8px;">
+          <button class="btn btn-primary" onclick="startNewGame()">同じ設定でもう一度</button>
+          <button class="btn" onclick="closeModal(); renderSetup();">設定画面へ</button>
+        </div>
+      </div>
+    </div>
+  `;
+}
+
+// ==========================================
+// 10. CPU AI ロジック
+// ==========================================
+function clearPlayerMemory(targetId) {
+  state.players.forEach(p => {
+    if (p.knownCards && p.knownCards[targetId] !== undefined) {
+      delete p.knownCards[targetId];
+    }
+  });
+}
+
+function updateMemoryOnCardPlayed(actorId, playedRank) {
+  state.players.forEach(p => {
+    if (p.knownCards && p.knownCards[actorId] !== undefined) {
+      // 記憶していたカードをそのまま出したならもう持っていない。違うカードを出したなら50%以上の確率で残している可能性もあるが、ドローした方を残したかもしれないのでhard以外はクリア、hardでも「引いたターン後」なら残存確信度を下げるかクリア
+      if (p.knownCards[actorId] === playedRank) {
+        delete p.knownCards[actorId];
+      } else if (settings.cpuLevel === 'normal') {
+        delete p.knownCards[actorId];
+      }
+      // hard時は「手札をキープした」とみなして記憶維持（ブラフで外れることも含めてリアルな読み合い！）
+    }
+  });
+}
+
+function getRemainingCardCounts(viewer) {
+  const counts = {};
+  for (let r = 1; r <= 10; r++) counts[r] = CARDS_DATA[r].count;
+  // 捨て札を減算
+  state.players.forEach(p => {
+    p.discards.forEach(c => { counts[c.rank]--; });
+  });
+  // 自分の手札を減算
+  viewer.hand.forEach(c => { counts[c.rank]--; });
+  return counts;
+}
+
+function chooseBestSageCard(cpu, drawnCards) {
+  let bestIdx = 0;
+  let bestScore = -999;
+  const boyOnField = getFieldCardCount(1) > 0;
+
+  drawnCards.forEach((c, idx) => {
+    let score = c.rank * 10;
+    if (c.rank === 10) score += 25;
+    if (c.rank === 9) score += 20;
+    if (c.rank === 4) score += 12;
+    if (c.rank === 1 && !boyOnField) score -= 5;
+    if (score > bestScore) {
+      bestScore = score;
+      bestIdx = idx;
+    }
+  });
+  return bestIdx;
+}
+
+function executeCpuTurn() {
+  const cpu = state.players[state.currentPlayerIdx];
+  if (!cpu || !cpu.alive || state.phase !== 'PLAY_CARD') return;
+
+  const [c1, c2] = cpu.hand;
+  let chosen = null;
+
+  // ルール上 10(英雄) は出せない
+  if (c1.rank === 10) chosen = c2;
+  else if (c2.rank === 10) chosen = c1;
+  else {
+    chosen = pickBestCpuPlay(cpu, c1, c2);
+  }
+
+  playCard(cpu, chosen);
+}
+
+function pickBestCpuPlay(cpu, c1, c2) {
+  if (settings.cpuLevel === 'normal') {
+    // ランダム寄りだが明らかに強い方(8,9)を残しやすい
+    return c1.rank <= c2.rank ? c1 : c2;
+  }
+
+  const others = state.players.filter(p => p.alive && p.id !== cpu.id);
+  const unprotectedOthers = others.filter(p => !p.protected);
+  const boyOnField = getFieldCardCount(1) > 0;
+  const nobleOnField = getFieldCardCount(6) > 0;
+
+  const scorePlay = (playC, keepC) => {
+    let score = -keepC.rank * 2; // 基本は高い数字を残したい（ただし効果価値を加点）
+    score += (10 - playC.rank) * 3; // 低いカードほど出しやすい
+
+    // 兵士で誰かのカードを知っているなら大チャンス
+    if (playC.rank === 2) {
+      const hitTarget = unprotectedOthers.find(t => cpu.knownCards[t.id] !== undefined);
+      if (hitTarget) score += 45;
     }
 
-    function showChoiceModal(title, desc, cardRanks, onSelect) {
-      actionModal.classList.remove("hidden");
-      actionModal.classList.remove("user-opened");
-      document.getElementById("modalTitle").innerText = title;
-      document.getElementById("modalDesc").innerText = desc;
-      const body = document.getElementById("modalBody");
-      body.innerHTML = "";
-      cardRanks.forEach(r => {
-        const cardEl = createCardElem(r, false);
-        cardEl.onclick = () => {
-          actionModal.classList.add("hidden");
-          onSelect(r);
-        };
-        body.appendChild(cardEl);
-      });
-      document.getElementById("modalActions").innerHTML = "";
+    // 貴族：自分が保持するカードより相手が弱いと分かっているなら最強、自分の方が弱そうなら危険
+    if (playC.rank === 6) {
+      if (settings.nobleRule === 'new' && !nobleOnField) {
+        score += 5; // 対面だけなら安全
+      } else {
+        const weakTarget = unprotectedOthers.find(t => cpu.knownCards[t.id] !== undefined && cpu.knownCards[t.id] < keepC.rank);
+        if (weakTarget) score += 35;
+        else if (keepC.rank >= 8) score += 18;
+        else if (keepC.rank <= 4) score -= 22;
+      }
     }
-  </script>
+
+    // 精霊：自分が弱い(1〜3)かつ誰かが強い(7〜10)なら交換したい！自分が強い(9,10)なら絶対交換したくない（ただし乙女に空振りできるなら別）
+    if (playC.rank === 8) {
+      const strongTarget = unprotectedOthers.find(t => cpu.knownCards[t.id] !== undefined && cpu.knownCards[t.id] > keepC.rank);
+      if (strongTarget) score += 38;
+      else if (keepC.rank >= 9) {
+        const shielded = others.find(t => t.protected);
+        score += shielded ? 8 : -40;
+      } else if (keepC.rank <= 3) {
+        score += 15;
+      }
+    }
+
+    // 乙女・賢者・占師は序盤〜中盤安定
+    if (playC.rank === 4) score += 22;
+    if (playC.rank === 7) score += state.deck.length > 2 ? 18 : -10;
+    if (playC.rank === 3) score += 16;
+
+    // 皇帝：自分が強いなら残したいが、相手を処刑できる強いカード
+    if (playC.rank === 9) {
+      if (state.deck.length === 0 && keepC.rank >= 8) score += 30;
+      else if (unprotectedOthers.some(t => cpu.knownCards[t.id] === 10)) score += 50;
+      else score += 6;
+    }
+
+    // 少年1枚目は捨て札になりやすいが温存もあり
+    if (playC.rank === 1 && !boyOnField) score += 10;
+    if (playC.rank === 1 && boyOnField) score += 24;
+
+    return score;
+  };
+
+  return scorePlay(c1, c2) >= scorePlay(c2, c1) ? c1 : c2;
+}
+
+function chooseCpuTarget(cpu, card, context) {
+  const others = state.players.filter(p => p.alive && p.id !== cpu.id);
+  const unprotected = others.filter(p => !p.protected);
+  const keepRank = cpu.hand[0] ? cpu.hand[0].rank : 0;
+
+  if (settings.cpuLevel === 'normal' || unprotected.length === 0) {
+    return others[Math.floor(Math.random() * others.length)];
+  }
+
+  // 精霊(8)で自分が9か10を持っている場合、わざと乙女中の相手に空振りさせる
+  if (card.rank === 8 && keepRank >= 9) {
+    const shielded = others.find(p => p.protected);
+    if (shielded) return shielded;
+  }
+
+  // 貴族(6)で自分が弱い場合も、わざと乙女中に空振りさせる
+  if (card.rank === 6 && !(settings.nobleRule === 'new' && context.nobleCountBefore === 0) && keepRank <= 3) {
+    const shielded = others.find(p => p.protected);
+    if (shielded) return shielded;
+  }
+
+  // 兵士(2)：記憶している相手を最優先
+  if (card.rank === 2) {
+    const known = unprotected.find(t => cpu.knownCards[t.id] !== undefined);
+    if (known) return known;
+  }
+
+  // 貴族(6)：自分が勝てる記憶がある相手を狙う
+  if (card.rank === 6) {
+    const winnable = unprotected.find(t => cpu.knownCards[t.id] !== undefined && cpu.knownCards[t.id] < keepRank);
+    if (winnable) return winnable;
+  }
+
+  // 精霊(8)：高いカードを持っていると知っている相手を狙う
+  if (card.rank === 8) {
+    let bestT = null;
+    let bestR = keepRank;
+    unprotected.forEach(t => {
+      if (cpu.knownCards[t.id] !== undefined && cpu.knownCards[t.id] > bestR) {
+        bestR = cpu.knownCards[t.id];
+        bestT = t;
+      }
+    });
+    if (bestT) return bestT;
+  }
+
+  // 皇帝(9)：10を持っていると知っている相手を処刑！
+  if (card.rank === 9) {
+    const heroHolder = unprotected.find(t => cpu.knownCards[t.id] === 10);
+    if (heroHolder) return heroHolder;
+  }
+
+  // 占師(3)：まだ手札を知らない相手を優先
+  if (card.rank === 3) {
+    const unknown = unprotected.find(t => cpu.knownCards[t.id] === undefined);
+    if (unknown) return unknown;
+  }
+
+  return unprotected[Math.floor(Math.random() * unprotected.length)];
+}
+
+function chooseCpuSoldierGuess(cpu, target) {
+  if (settings.cpuLevel === 'hard' && cpu.knownCards[target.id] !== undefined) {
+    return cpu.knownCards[target.id];
+  }
+
+  // カウンティングして残り枚数が多い上位ランク・危険ランクから重み付き抽選
+  const counts = getRemainingCardCounts(cpu);
+  const candidates = [];
+  for (let r = 1; r <= 10; r++) {
+    for (let k = 0; k < Math.max(0, counts[r]); k++) {
+      // 高数字ほど手札に残されやすいため、重みを少し調整
+      candidates.push(r);
+      if (settings.cpuLevel === 'hard' && r >= 6) candidates.push(r);
+    }
+  }
+  if (candidates.length === 0) return Math.floor(Math.random() * 10) + 1;
+  return candidates[Math.floor(Math.random() * candidates.length)];
+}
+
+// ==========================================
+// 11. 画面描画（UI）
+// ==========================================
+function renderGameBoard() {
+  const root = document.getElementById('appRoot');
+  const curPlayer = state.players[state.currentPlayerIdx];
+
+  // パス＆プレイの中継画面
+  if (state.phase === 'PASS_SCREEN') {
+    root.innerHTML = `
+      <div class="pass-screen">
+        <div style="font-size:0.9rem; color:var(--text-muted); letter-spacing:0.1em;">PASS & PLAY</div>
+        <h2 style="font-size:1.8rem; color:var(--gold-light);">${curPlayer.name} のターンです</h2>
+        <p style="color:var(--text-main); max-width:400px; line-height:1.6;">
+          他のプレイヤーに画面が見えない状態にしてから、下のボタンを押してください。
+        </p>
+        <button class="btn btn-primary" style="padding:14px 32px; font-size:1.05rem;" onclick="proceedFromPassScreen()">
+          手札を確認してターン開始
+        </button>
+      </div>
+    `;
+    return;
+  }
+
+  // 下部に表示する「自分」視点プレイヤーを決定
+  // CPU戦なら常に Player 0、パス＆プレイなら現在の手番プレイヤー
+  const viewPlayer = settings.mode === 'cpu'
+    ? state.players[0]
+    : curPlayer;
+
+  const opponents = state.players.filter(p => p.id !== viewPlayer.id);
+  const isSelectingTarget = (state.phase === 'SELECT_TARGET' && curPlayer.id === viewPlayer.id);
+  const boyFieldCount = getFieldCardCount(1);
+
+  // プロンプト文章生成
+  let promptText = '';
+  if (state.phase === 'GAME_OVER') {
+    promptText = state.winnerInfo ? state.winnerInfo.headline : 'ゲーム終了';
+  } else if (isSelectingTarget) {
+    promptText = `${cardLabel(state.selectedCard.rank)} を使用！対象となるプレイヤーをクリックしてください。`;
+  } else if (curPlayer.id === viewPlayer.id && state.phase === 'PLAY_CARD') {
+    promptText = `あなたの番です：2枚の手札から使用するカードを選んでください。`;
+  } else if (!curPlayer.isHuman) {
+    promptText = `${curPlayer.name} が思考中...`;
+  } else {
+    promptText = `${curPlayer.name} の手番です。`;
+  }
+
+  // 相手エリアHTML
+  const opponentsHTML = opponents.map(opp => {
+    const isTurn = (opp.id === curPlayer.id && state.phase !== 'GAME_OVER');
+    const canTarget = isSelectingTarget && opp.alive;
+    return `
+      <div class="player-card-panel ${isTurn ? 'active-turn' : ''} ${canTarget ? 'targetable' : ''} ${!opp.alive ? 'eliminated' : ''}"
+           ${canTarget ? `onclick="onSelectTargetClick(${opp.id})"` : ''}>
+        <div class="player-header">
+          <div class="player-name">
+            <span>${opp.isHuman ? '👤' : '🤖'} ${opp.name}</span>
+          </div>
+          <div class="badges">
+            ${isTurn ? '<span class="badge badge-turn">手番</span>' : ''}
+            ${opp.protected ? '<span class="badge badge-shield">🛡 守護中</span>' : ''}
+            ${opp.sageActive ? '<span class="badge badge-sage">📖 賢者予約</span>' : ''}
+            ${!opp.alive ? '<span class="badge badge-dead">脱落</span>' : ''}
+          </div>
+        </div>
+        <div class="opponent-body">
+          <div class="mini-hand-area">
+            ${opp.alive
+              ? opp.hand.map(() => createCardHTML(null, 'card-size-sm', { faceDown: true })).join('')
+              : '<span style="font-size:0.7rem;color:var(--text-muted);">手札0</span>'
+            }
+          </div>
+          <div class="discard-strip">
+            ${opp.discards.length > 0
+              ? opp.discards.map(c => createCardHTML(c, 'card-size-sm', {
+                  clickable: true,
+                  onClickAttr: `onclick="event.stopPropagation(); showCardZoomModal(${c.rank})"`
+                })).join('')
+              : '<span class="discard-empty">捨て札なし</span>'
+            }
+          </div>
+        </div>
+      </div>
+    `;
+  }).join('');
+
+  // 中央テーブルHTML
+  const reincarnationHTML = state.reincarnationCard
+    ? createCardHTML(null, 'card-size-sm', { faceDown: true, extraClass: 'reincarnation-card' })
+    : createCardHTML(null, 'card-size-sm', { faceDown: true, extraClass: 'reincarnation-card reincarnation-used' });
+
+  const centerHTML = `
+    <div class="center-table">
+      <div class="deck-zone">
+        <div class="pile-box">
+          <div class="deck-count-badge">${state.deck.length}</div>
+          ${state.deck.length > 0
+            ? createCardHTML(null, 'card-size-sm', { faceDown: true })
+            : `<div class="card card-size-sm" style="border-style:dashed;opacity:0.3;display:flex;align-items:center;justify-content:center;font-size:0.7rem;">0</div>`
+          }
+          <div class="pile-label">山札</div>
+        </div>
+        <div class="pile-box">
+          <div class="reincarnation-wrapper">
+            ${reincarnationHTML}
+          </div>
+          <div class="pile-label">${state.reincarnationCard ? '転生札(待機)' : '転生札(済)'}</div>
+        </div>
+      </div>
+
+      <div class="status-banner">
+        <div class="phase-prompt">${promptText}</div>
+        <div class="last-action-box">${state.lastActionText}</div>
+        <div style="font-size:0.75rem; color:var(--text-muted); display:flex; gap:12px; flex-wrap:wrap;">
+          <span>【1】少年 場出済：${boyFieldCount}枚</span>
+          <span>【6】貴族 場出済：${getFieldCardCount(6)}枚 (${settings.nobleRule === 'new' ? '1枚目対面' : '標準'})</span>
+        </div>
+      </div>
+    </div>
+  `;
+
+  // 自分エリアHTML
+  const isSelfTurnPlay = (curPlayer.id === viewPlayer.id && state.phase === 'PLAY_CARD' && viewPlayer.alive);
+  const selfHandHTML = viewPlayer.alive
+    ? viewPlayer.hand.map(c => {
+        const isHero = c.rank === 10;
+        const canClick = isSelfTurnPlay && !isHero;
+        return createCardHTML(c, 'card-size-lg', {
+          clickable: canClick,
+          disabled: isSelfTurnPlay && isHero,
+          showUnplayableTag: isHero,
+          onClickAttr: canClick ? `onclick="onHumanCardClick(${c.id})"` : (isHero && isSelfTurnPlay ? `onclick="onHumanCardClick(${c.id})"` : ''),
+          hoverAttr: `onmouseenter="setHoverInfo(${c.rank})"`
+        });
+      }).join('')
+    : '<div style="color:var(--danger); font-weight:700;">あなたは脱落しました（観戦中）</div>';
+
+  const selfHTML = `
+    <div class="self-panel ${curPlayer.id === viewPlayer.id && state.phase !== 'GAME_OVER' ? 'active-turn' : ''}">
+      <div class="player-header">
+        <div class="player-name">
+          <span>👤 ${viewPlayer.name}</span>
+          ${isSelfTurnPlay ? '<span class="badge badge-turn">あなたの番</span>' : ''}
+          ${viewPlayer.protected ? '<span class="badge badge-shield">🛡 乙女の守護中</span>' : ''}
+          ${viewPlayer.sageActive ? '<span class="badge badge-sage">📖 次回賢者(3枚選択)</span>' : ''}
+          ${!viewPlayer.alive ? '<span class="badge badge-dead">脱落</span>' : ''}
+        </div>
+        ${state.phase === 'GAME_OVER' ? `<button class="btn btn-primary" onclick="showResultModal()">結果を見る</button>` : ''}
+      </div>
+
+      <div class="self-content">
+        <div class="self-hand">
+          ${selfHandHTML}
+        </div>
+        <div class="self-discards-box">
+          <div class="self-discards-title">あなたの捨て札（タップで効果確認）</div>
+          <div class="discard-strip">
+            ${viewPlayer.discards.length > 0
+              ? viewPlayer.discards.map(c => createCardHTML(c, 'card-size-sm', {
+                  clickable: true,
+                  onClickAttr: `onclick="showCardZoomModal(${c.rank})"`
+                })).join('')
+              : '<span class="discard-empty">捨て札なし</span>'
+            }
+          </div>
+        </div>
+      </div>
+
+      <div class="card-detail-toast" id="hoverInfoBox">${state.hoverInfoText}</div>
+    </div>
+  `;
+
+  root.innerHTML = `
+    <div class="game-board">
+      <div class="opponents-row">${opponentsHTML}</div>
+      ${centerHTML}
+      ${selfHTML}
+    </div>
+  `;
+}
+
+function setHoverInfo(rank) {
+  const c = CARDS_DATA[rank];
+  const text = `【${c.rank}】${c.name}（${c.sub}）：${c.desc}`;
+  state.hoverInfoText = text;
+  const el = document.getElementById('hoverInfoBox');
+  if (el) el.textContent = text;
+}
+
+// ==========================================
+// 12. サブモーダル（図鑑・ログ・カード拡大）
+// ==========================================
+function closeModal() {
+  document.getElementById('modalContainer').innerHTML = '';
+}
+
+function showCardZoomModal(rank) {
+  const c = CARDS_DATA[rank];
+  const container = document.getElementById('modalContainer');
+  container.innerHTML = `
+    <div class="modal-backdrop" onclick="closeModal()">
+      <div class="modal-box" onclick="event.stopPropagation()">
+        <div class="modal-title">【${c.rank}】${c.name}：${c.sub}（全${c.count}枚）</div>
+        <div class="modal-cards-row">
+          ${createCardHTML({ rank }, 'card-size-lg')}
+        </div>
+        <div class="modal-desc">${c.desc}</div>
+        <button class="btn" onclick="closeModal()">閉じる</button>
+      </div>
+    </div>
+  `;
+}
+
+function openLogsModal() {
+  const container = document.getElementById('modalContainer');
+  const itemsHTML = state.logs.map(l => `
+    <div class="log-item ${l.type}">${l.text}</div>
+  `).join('');
+
+  container.innerHTML = `
+    <div class="modal-backdrop" onclick="closeModal()">
+      <div class="modal-box" onclick="event.stopPropagation()">
+        <div class="modal-title">📜 対戦ログ</div>
+        <div class="log-list">${itemsHTML || '<div style="color:var(--text-muted);">ログはありません</div>'}</div>
+        <button class="btn" onclick="closeModal()">閉じる</button>
+      </div>
+    </div>
+  `;
+}
+
+function openCatalogModal() {
+  const container = document.getElementById('modalContainer');
+  let items = '';
+  for (let r = 1; r <= 10; r++) {
+    const c = CARDS_DATA[r];
+    items += `
+      <div class="catalog-item">
+        ${createCardHTML({ rank: r }, 'card-size-sm')}
+        <div class="catalog-info">
+          <div class="catalog-title">【${c.rank}】${c.name}：${c.sub} <span style="color:var(--text-muted);font-weight:400;">(${c.count}枚)</span></div>
+          <div>${c.desc}</div>
+        </div>
+      </div>
+    `;
+  }
+
+  container.innerHTML = `
+    <div class="modal-backdrop" onclick="closeModal()">
+      <div class="modal-box wide" onclick="event.stopPropagation()">
+        <div class="modal-title">📖 XENO ルール＆全10種カード一覧（計18枚）</div>
+        <div style="text-align:left; font-size:0.82rem; color:#d8d4ca; background:rgba(255,255,255,0.04); padding:10px; border-radius:8px; line-height:1.55;">
+          <strong>■ 基本ルール：</strong>各プレイヤー手札1枚＋転生札1枚を裏向き除外で開始。手番で山札から1枚引き、2枚のうち1枚を使用します。山札が尽きたら生存者の手札を公開し、最も大きい数字のプレイヤーが勝利します。<br>
+          <strong>■ 黄金律：</strong>効果が発動するのは自分の手番で使用した時のみ（他のカードの効果で捨てられた時や最終公開時は不発）。
+        </div>
+        <div class="catalog-grid">${items}</div>
+        <button class="btn btn-primary" onclick="closeModal()">閉じる</button>
+      </div>
+    </div>
+  `;
+}
+
+// 初期描画
+renderSetup();
+</script>
 </body>
 </html>
