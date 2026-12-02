@@ -416,7 +416,8 @@ async function joinOnlineRoom() {
     if ((meta.playerList || []).length >= meta.maxPlayers) { alert('この部屋は満員です。'); return; }
 
     const tx = await runTransaction(metaRef, (curr) => {
-      if (!curr || curr.status !== 'LOBBY') return;
+      if (curr === null) return null;
+      if (curr.status !== 'LOBBY') return;
       const pList = curr.playerList || [];
       if (pList.some(p => p.uid === myUid)) return curr;
       if (pList.length >= curr.maxPlayers) return;
@@ -424,7 +425,7 @@ async function joinOnlineRoom() {
       curr.playerList = pList;
       return curr;
     });
-    if (!tx.committed) { alert('入室できませんでした。'); return; }
+    if (!tx.committed || !tx.snapshot.exists()) { alert('入室できませんでした。'); return; }
     await enterOnlineRoom(pin, tx.snapshot.val());
   } catch (err) { handleFirebaseOpError(err); }
 }
