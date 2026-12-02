@@ -392,7 +392,10 @@ async function createOnlineRoom() {
       maxPlayers: settings.playerCount, nobleRule: settings.nobleRule, cpuLevel: settings.cpuLevel,
       playerList: [{ uid: myUid, name: hostName, isCpu: false }]
     };
-    await set(ref(fbDb, 'rooms/' + roomCode), { meta: metaData });
+    await update(ref(fbDb), {
+      ['rooms/' + roomCode + '/meta']: metaData,
+      ['rooms/' + roomCode + '/public']: null
+    });
     await enterOnlineRoom(roomCode, metaData);
   } catch (err) { handleFirebaseOpError(err); }
 }
@@ -532,7 +535,12 @@ async function leaveRoom(silent) {
   localStorage.removeItem('xeno_active_room');
   unsubscribeFirebase(); clearEngineTimers(); engine.active = false;
   if (code && viewState.isHost && onlineLobbyMeta?.status === 'LOBBY') {
-    try { await set(ref(fbDb, 'rooms/' + code), null); } catch (e) {}
+    try {
+      await update(ref(fbDb), {
+        ['rooms/' + code + '/meta']: null,
+        ['rooms/' + code + '/public']: null
+      });
+    } catch (e) {}
   }
   viewState.isOnline = false; viewState.roomCode = null; viewState.pub = null; viewState.priv = null;
   closeModal(); renderSetup();
