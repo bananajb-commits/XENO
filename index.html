@@ -9,2377 +9,1335 @@
   <link href="https://fonts.googleapis.com/css2?family=Cinzel:wght@600;800&family=Noto+Serif+JP:wght@400;600;700&display=swap" rel="stylesheet">
   <style>
     :root {
-      --gold: #d4af37;
-      --gold-light: #f3d778;
-      --gold-dark: #997a1d;
-      --bg-dark: #0d0f14;
-      --panel-bg: rgba(16, 20, 28, 0.88);
-      --panel-border: rgba(212, 175, 55, 0.35);
-      --danger: #d94343;
-      --safe: #3ba876;
-      --text-main: #f0ece1;
-      --text-muted: #a6a095;
+      --gold: #d4af37; --gold-light: #f3d778; --bg-dark: #0d0f14;
+      --panel-bg: rgba(16, 20, 28, 0.9); --panel-border: rgba(212, 175, 55, 0.35);
+      --danger: #d94343; --safe: #3ba876; --text-main: #f0ece1; --text-muted: #b0aa9e;
     }
-
-    * {
-      box-sizing: border-box;
-      margin: 0;
-      padding: 0;
-      user-select: none;
-      -webkit-tap-highlight-color: transparent;
-    }
-
+    * { box-sizing: border-box; margin: 0; padding: 0; user-select: none; -webkit-tap-highlight-color: transparent; }
+    input, textarea { user-select: text; }
     body {
       font-family: 'Noto Serif JP', serif;
       background-color: var(--bg-dark);
-      background-image:
-        radial-gradient(circle at center, rgba(13, 15, 20, 0.45) 0%, rgba(7, 8, 12, 0.92) 100%),
-        url('./mat.jpg'),
-        url('./Images/mat.jpg');
-      background-size: cover;
-      background-position: center;
-      background-attachment: fixed;
-      color: var(--text-main);
-      min-height: 100vh;
-      overflow-x: hidden;
-      display: flex;
-      flex-direction: column;
+      background-image: radial-gradient(circle at center, rgba(13,15,20,0.45) 0%, rgba(7,8,12,0.94) 100%), url('./mat.jpg'), url('./Images/mat.jpg');
+      background-size: cover; background-position: center; background-attachment: fixed;
+      color: var(--text-main); min-height: 100vh; overflow-x: hidden; display: flex; flex-direction: column;
     }
-
-    /* ヘッダー */
     header {
-      display: flex;
-      justify-content: space-between;
-      align-items: center;
-      padding: 10px 16px;
-      background: rgba(10, 12, 16, 0.85);
-      border-bottom: 1px solid var(--panel-border);
-      backdrop-filter: blur(8px);
-      z-index: 20;
+      display: flex; justify-content: space-between; align-items: center; padding: 10px 16px;
+      background: rgba(10, 12, 16, 0.88); border-bottom: 1px solid var(--panel-border); backdrop-filter: blur(8px); z-index: 20;
     }
-
-    .brand {
-      display: flex;
-      align-items: baseline;
-      gap: 10px;
-    }
-
-    .brand h1 {
-      font-family: 'Cinzel', serif;
-      font-size: 1.5rem;
-      letter-spacing: 0.18em;
-      color: var(--gold);
-      text-shadow: 0 2px 10px rgba(212, 175, 55, 0.3);
-    }
-
-    .brand span {
-      font-size: 0.75rem;
-      color: var(--text-muted);
-      letter-spacing: 0.08em;
-    }
-
-    .header-actions {
-      display: flex;
-      gap: 8px;
-    }
-
+    .brand { display: flex; align-items: baseline; gap: 10px; }
+    .brand h1 { font-family: 'Cinzel', serif; font-size: 1.5rem; letter-spacing: 0.18em; color: var(--gold); text-shadow: 0 2px 10px rgba(212,175,55,0.3); }
+    .brand span { font-size: 0.75rem; color: var(--text-muted); letter-spacing: 0.08em; }
+    .header-actions { display: flex; gap: 8px; }
     .btn {
-      font-family: 'Noto Serif JP', serif;
-      background: linear-gradient(145deg, #222836, #141820);
-      color: var(--text-main);
-      border: 1px solid var(--panel-border);
-      padding: 7px 14px;
-      border-radius: 6px;
-      cursor: pointer;
-      font-size: 0.85rem;
-      font-weight: 600;
-      transition: all 0.2s ease;
-      display: inline-flex;
-      align-items: center;
-      justify-content: center;
-      gap: 6px;
+      font-family: 'Noto Serif JP', serif; background: linear-gradient(145deg, #222836, #141820);
+      color: var(--text-main); border: 1px solid var(--panel-border); padding: 7px 14px; border-radius: 6px;
+      cursor: pointer; font-size: 0.85rem; font-weight: 600; transition: all 0.2s ease;
+      display: inline-flex; align-items: center; justify-content: center; gap: 6px;
     }
-
-    .btn:hover:not(:disabled) {
-      border-color: var(--gold);
-      color: var(--gold-light);
-      box-shadow: 0 0 12px rgba(212, 175, 55, 0.25);
-      transform: translateY(-1px);
-    }
-
-    .btn:active:not(:disabled) {
-      transform: translateY(0);
-    }
-
-    .btn:disabled {
-      opacity: 0.45;
-      cursor: not-allowed;
-    }
-
-    .btn-primary {
-      background: linear-gradient(135deg, #b88c21, #d4af37);
-      color: #111;
-      border-color: var(--gold-light);
-      font-weight: 700;
-    }
-
-    .btn-primary:hover:not(:disabled) {
-      background: linear-gradient(135deg, #d4af37, #f3d778);
-      color: #000;
-    }
-
-    .btn-danger {
-      background: linear-gradient(135deg, #8b2020, #c0392b);
-      border-color: #e74c3c;
-      color: #fff;
-    }
-
-    /* メインコンテナ */
-    main {
-      flex: 1;
-      display: flex;
-      flex-direction: column;
-      max-width: 1100px;
-      width: 100%;
-      margin: 0 auto;
-      padding: 12px;
-      gap: 12px;
-      position: relative;
-    }
-
-    /* セットアップ画面 */
+    .btn:hover:not(:disabled) { border-color: var(--gold); color: var(--gold-light); box-shadow: 0 0 12px rgba(212,175,55,0.25); transform: translateY(-1px); }
+    .btn:disabled { opacity: 0.45; cursor: not-allowed; }
+    .btn-primary { background: linear-gradient(135deg, #b88c21, #d4af37); color: #111; border-color: var(--gold-light); font-weight: 700; }
+    .btn-primary:hover:not(:disabled) { background: linear-gradient(135deg, #d4af37, #f3d778); color: #000; }
+    main { flex: 1; display: flex; flex-direction: column; max-width: 1120px; width: 100%; margin: 0 auto; padding: 12px; gap: 12px; position: relative; }
     .setup-screen {
-      margin: auto;
-      max-width: 540px;
-      width: 100%;
-      background: var(--panel-bg);
-      border: 1px solid var(--panel-border);
-      border-radius: 14px;
-      padding: 28px 24px;
-      box-shadow: 0 20px 50px rgba(0, 0, 0, 0.75);
-      backdrop-filter: blur(12px);
-      text-align: center;
+      margin: auto; max-width: 560px; width: 100%; background: var(--panel-bg); border: 1px solid var(--panel-border);
+      border-radius: 14px; padding: 24px; box-shadow: 0 20px 50px rgba(0,0,0,0.78); backdrop-filter: blur(12px); text-align: center;
     }
-
-    .setup-title {
-      font-family: 'Cinzel', serif;
-      font-size: 2.3rem;
-      color: var(--gold);
-      letter-spacing: 0.25em;
-      margin-bottom: 6px;
-    }
-
-    .setup-sub {
-      color: var(--text-muted);
-      font-size: 0.85rem;
-      margin-bottom: 24px;
-    }
-
-    .form-group {
-      text-align: left;
-      margin-bottom: 18px;
-    }
-
-    .form-label {
-      display: block;
-      font-size: 0.85rem;
-      color: var(--gold-light);
-      margin-bottom: 8px;
-      font-weight: 600;
-    }
-
-    .option-grid {
-      display: grid;
-      grid-template-columns: repeat(auto-fit, minmax(100px, 1fr));
-      gap: 8px;
-    }
-
-    .option-btn {
-      padding: 10px 8px;
-      background: rgba(255, 255, 255, 0.04);
-      border: 1px solid rgba(255, 255, 255, 0.15);
-      border-radius: 8px;
-      color: var(--text-main);
-      cursor: pointer;
-      font-family: inherit;
-      font-size: 0.85rem;
-      transition: all 0.2s;
-    }
-
-    .option-btn.active {
-      background: rgba(212, 175, 55, 0.2);
-      border-color: var(--gold);
-      color: var(--gold-light);
-      box-shadow: 0 0 12px rgba(212, 175, 55, 0.2);
-    }
-
-    /* ゲームボード */
-    .game-board {
-      display: flex;
-      flex-direction: column;
-      flex: 1;
-      gap: 12px;
-      justify-content: space-between;
-    }
-
-    /* 相手プレイヤーエリア */
-    .opponents-row {
-      display: grid;
-      grid-template-columns: repeat(auto-fit, minmax(220px, 1fr));
-      gap: 10px;
-    }
-
-    .player-card-panel {
-      background: var(--panel-bg);
-      border: 1px solid rgba(255, 255, 255, 0.12);
-      border-radius: 10px;
-      padding: 10px 12px;
-      transition: all 0.25s ease;
-      position: relative;
-      display: flex;
-      flex-direction: column;
-      gap: 8px;
-    }
-
-    .player-card-panel.active-turn {
-      border-color: var(--gold);
-      box-shadow: 0 0 18px rgba(212, 175, 55, 0.28);
-    }
-
-    .player-card-panel.targetable {
-      cursor: pointer;
-      border-color: #ff6b6b;
-      box-shadow: 0 0 20px rgba(255, 107, 107, 0.45);
-      animation: pulseTarget 1.4s infinite;
-    }
-
-    .player-card-panel.eliminated {
-      opacity: 0.52;
-      filter: grayscale(0.75);
-      border-color: rgba(217, 67, 67, 0.35);
-    }
-
-    @keyframes pulseTarget {
-      0%, 100% { transform: scale(1); }
-      50% { transform: scale(1.02); }
-    }
-
-    .player-header {
-      display: flex;
-      justify-content: space-between;
-      align-items: center;
-      gap: 6px;
-    }
-
-    .player-name {
-      font-weight: 700;
-      font-size: 0.95rem;
-      display: flex;
-      align-items: center;
-      gap: 6px;
-    }
-
-    .badges {
-      display: flex;
-      gap: 4px;
-      flex-wrap: wrap;
-    }
-
-    .badge {
-      font-size: 0.68rem;
-      padding: 2px 6px;
-      border-radius: 4px;
-      font-weight: 700;
-      letter-spacing: 0.03em;
-    }
-
+    .setup-title { font-family: 'Cinzel', serif; font-size: 2.2rem; color: var(--gold); letter-spacing: 0.25em; margin-bottom: 4px; }
+    .setup-sub { color: var(--text-muted); font-size: 0.84rem; margin-bottom: 18px; }
+    .tab-row { display: grid; grid-template-columns: repeat(3, 1fr); gap: 6px; margin-bottom: 20px; background: rgba(0,0,0,0.35); padding: 5px; border-radius: 10px; border: 1px solid rgba(255,255,255,0.1); }
+    .tab-btn { padding: 9px 6px; border: none; border-radius: 7px; background: transparent; color: var(--text-muted); font-family: inherit; font-weight: 700; font-size: 0.82rem; cursor: pointer; transition: all 0.2s; }
+    .tab-btn.active { background: linear-gradient(135deg, #b88c21, #d4af37); color: #111; }
+    .form-group { text-align: left; margin-bottom: 16px; }
+    .form-label { display: block; font-size: 0.84rem; color: var(--gold-light); margin-bottom: 6px; font-weight: 600; }
+    .text-input { width: 100%; padding: 10px 12px; background: rgba(0,0,0,0.45); border: 1px solid rgba(212,175,55,0.35); border-radius: 8px; color: #fff; font-family: inherit; font-size: 0.95rem; outline: none; }
+    .text-input:focus { border-color: var(--gold-light); box-shadow: 0 0 10px rgba(212,175,55,0.25); }
+    .pin-input { font-family: 'Cinzel', monospace; font-size: 1.5rem; letter-spacing: 0.45em; text-align: center; font-weight: 800; }
+    .option-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(100px, 1fr)); gap: 8px; }
+    .option-btn { padding: 10px 8px; background: rgba(255,255,255,0.04); border: 1px solid rgba(255,255,255,0.15); border-radius: 8px; color: var(--text-main); cursor: pointer; font-family: inherit; font-size: 0.84rem; transition: all 0.2s; }
+    .option-btn.active { background: rgba(212,175,55,0.2); border-color: var(--gold); color: var(--gold-light); box-shadow: 0 0 12px rgba(212,175,55,0.2); }
+    .room-code-display { font-family: 'Cinzel', monospace; font-size: 2.5rem; letter-spacing: 0.3em; color: var(--gold-light); background: rgba(0,0,0,0.5); border: 1px dashed var(--gold); border-radius: 10px; padding: 12px; margin: 10px 0; }
+    .lobby-players { display: flex; flex-direction: column; gap: 8px; margin: 12px 0; text-align: left; }
+    .lobby-slot { display: flex; align-items: center; justify-content: space-between; padding: 9px 12px; background: rgba(255,255,255,0.05); border: 1px solid rgba(255,255,255,0.12); border-radius: 8px; font-size: 0.9rem; }
+    .lobby-slot.empty { color: var(--text-muted); border-style: dashed; opacity: 0.65; }
+    .online-badge { display: inline-flex; align-items: center; gap: 6px; font-size: 0.75rem; padding: 3px 8px; border-radius: 99px; background: rgba(59,168,118,0.2); color: #6be0aa; border: 1px solid #3ba876; }
+    .online-badge.error { background: rgba(217,67,67,0.2); color: #ff9a9a; border-color: #d94343; }
+    .game-board { display: flex; flex-direction: column; flex: 1; gap: 10px; justify-content: space-between; }
+    .opponents-row { display: grid; grid-template-columns: repeat(auto-fit, minmax(220px, 1fr)); gap: 10px; }
+    .player-card-panel { background: var(--panel-bg); border: 1px solid rgba(255,255,255,0.14); border-radius: 10px; padding: 10px 12px; transition: all 0.25s ease; display: flex; flex-direction: column; gap: 8px; }
+    .player-card-panel.active-turn { border-color: var(--gold); box-shadow: 0 0 18px rgba(212,175,55,0.3); }
+    .player-card-panel.targetable { cursor: pointer; border-color: #ff6b6b; box-shadow: 0 0 22px rgba(255,107,107,0.5); animation: pulseTarget 1.3s infinite; }
+    .player-card-panel.eliminated { opacity: 0.52; filter: grayscale(0.75); border-color: rgba(217,67,67,0.35); }
+    @keyframes pulseTarget { 0%, 100% { transform: scale(1); } 50% { transform: scale(1.02); } }
+    .player-header { display: flex; justify-content: space-between; align-items: center; gap: 6px; flex-wrap: wrap; }
+    .player-name { font-weight: 700; font-size: 0.94rem; display: flex; align-items: center; gap: 6px; }
+    .badges { display: flex; gap: 4px; flex-wrap: wrap; }
+    .badge { font-size: 0.68rem; padding: 2px 6px; border-radius: 4px; font-weight: 700; }
     .badge-turn { background: var(--gold); color: #111; }
-    .badge-shield { background: rgba(59, 168, 118, 0.25); color: #6be0aa; border: 1px solid #3ba876; }
-    .badge-sage { background: rgba(91, 141, 239, 0.25); color: #8cb4ff; border: 1px solid #5b8def; }
-    .badge-dead { background: rgba(217, 67, 67, 0.25); color: #ff8a8a; border: 1px solid #d94343; }
-
-    .opponent-body {
-      display: flex;
-      align-items: center;
-      gap: 10px;
-    }
-
-    .mini-hand-area {
-      display: flex;
-      gap: 4px;
-      flex-shrink: 0;
-    }
-
-    .discard-strip {
-      display: flex;
-      gap: 4px;
-      flex-wrap: wrap;
-      align-items: center;
-      min-height: 52px;
-      flex: 1;
-      padding: 4px;
-      background: rgba(0, 0, 0, 0.28);
-      border-radius: 6px;
-    }
-
-    .discard-empty {
-      font-size: 0.7rem;
-      color: rgba(255, 255, 255, 0.25);
-      margin: auto;
-    }
-
-    /* 中央テーブルエリア */
-    .center-table {
-      display: flex;
-      align-items: center;
-      justify-content: center;
-      gap: 24px;
-      padding: 12px 16px;
-      background: rgba(12, 15, 22, 0.72);
-      border: 1px solid var(--panel-border);
-      border-radius: 12px;
-      backdrop-filter: blur(6px);
-      flex-wrap: wrap;
-    }
-
-    .deck-zone {
-      display: flex;
-      align-items: center;
-      gap: 20px;
-    }
-
-    .pile-box {
-      display: flex;
-      flex-direction: column;
-      align-items: center;
-      gap: 5px;
-      position: relative;
-    }
-
-    .pile-label {
-      font-size: 0.72rem;
-      color: var(--text-muted);
-      letter-spacing: 0.05em;
-    }
-
-    .deck-count-badge {
-      position: absolute;
-      top: -6px;
-      right: -8px;
-      background: var(--gold);
-      color: #111;
-      font-weight: 800;
-      font-size: 0.85rem;
-      width: 26px;
-      height: 26px;
-      border-radius: 50%;
-      display: flex;
-      align-items: center;
-      justify-content: center;
-      box-shadow: 0 2px 6px rgba(0, 0, 0, 0.6);
-      z-index: 3;
-    }
-
-    .reincarnation-wrapper {
-      display: flex;
-      align-items: center;
-      justify-content: center;
-      width: 76px;
-      height: 76px;
-    }
-
-    .reincarnation-card {
-      transform: rotate(90deg);
-      transition: all 0.4s;
-    }
-
-    .reincarnation-used {
-      opacity: 0.22;
-      filter: grayscale(1);
-    }
-
-    .status-banner {
-      flex: 1;
-      min-width: 240px;
-      display: flex;
-      flex-direction: column;
-      gap: 6px;
-    }
-
-    .phase-prompt {
-      font-size: 1rem;
-      font-weight: 700;
-      color: var(--gold-light);
-      line-height: 1.4;
-    }
-
-    .last-action-box {
-      font-size: 0.82rem;
-      color: #d6d2c9;
-      background: rgba(255, 255, 255, 0.05);
-      border-left: 3px solid var(--gold);
-      padding: 6px 10px;
-      border-radius: 0 6px 6px 0;
-      min-height: 36px;
-      display: flex;
-      align-items: center;
-    }
-
-    /* 自分のプレイヤーエリア */
-    .self-panel {
-      background: var(--panel-bg);
-      border: 1px solid var(--panel-border);
-      border-radius: 12px;
-      padding: 12px 16px;
-      display: flex;
-      flex-direction: column;
-      gap: 10px;
-    }
-
-    .self-panel.active-turn {
-      box-shadow: 0 0 24px rgba(212, 175, 55, 0.2);
-      border-color: var(--gold);
-    }
-
-    .self-content {
-      display: flex;
-      align-items: flex-end;
-      justify-content: space-between;
-      gap: 16px;
-      flex-wrap: wrap;
-    }
-
-    .self-hand {
-      display: flex;
-      gap: 14px;
-      align-items: center;
-      justify-content: center;
-      flex: 1;
-      min-height: 168px;
-    }
-
-    .self-discards-box {
-      flex: 1;
-      min-width: 220px;
-      display: flex;
-      flex-direction: column;
-      gap: 4px;
-    }
-
-    .self-discards-title {
-      font-size: 0.75rem;
-      color: var(--text-muted);
-    }
-
-    /* カード共通スタイル */
-    .card {
-      position: relative;
-      border-radius: 8px;
-      overflow: hidden;
-      background: #1a1d26;
-      border: 1px solid rgba(212, 175, 55, 0.45);
-      box-shadow: 0 6px 16px rgba(0, 0, 0, 0.6);
-      transition: transform 0.2s ease, box-shadow 0.2s ease, border-color 0.2s ease;
-      flex-shrink: 0;
-    }
-
-    .card img {
-      width: 100%;
-      height: 100%;
-      object-fit: cover;
-      display: block;
-    }
-
-    .card-size-lg {
-      width: 118px;
-      height: 166px;
-    }
-
-    .card-size-md {
-      width: 84px;
-      height: 118px;
-    }
-
-    .card-size-sm {
-      width: 48px;
-      height: 68px;
-      border-radius: 5px;
-    }
-
-    .card-size-xs {
-      width: 36px;
-      height: 50px;
-      border-radius: 4px;
-    }
-
-    .card-clickable {
-      cursor: pointer;
-    }
-
-    .card-clickable:hover {
-      transform: translateY(-8px) scale(1.03);
-      border-color: var(--gold-light);
-      box-shadow: 0 12px 24px rgba(212, 175, 55, 0.35);
-      z-index: 5;
-    }
-
-    .card-disabled {
-      opacity: 0.55;
-      cursor: not-allowed;
-      filter: grayscale(0.4);
-    }
-
-    .card-overlay-label {
-      position: absolute;
-      bottom: 0;
-      left: 0;
-      right: 0;
-      background: linear-gradient(transparent, rgba(0, 0, 0, 0.92) 40%);
-      padding: 14px 4px 4px;
-      text-align: center;
-      pointer-events: none;
-    }
-
-    .card-size-sm .card-overlay-label {
-      padding: 6px 2px 2px;
-    }
-
-    .card-rank-badge {
-      position: absolute;
-      top: 4px;
-      left: 4px;
-      background: rgba(12, 14, 20, 0.85);
-      border: 1px solid var(--gold);
-      color: var(--gold-light);
-      font-family: 'Cinzel', serif;
-      font-weight: 800;
-      font-size: 0.78rem;
-      width: 22px;
-      height: 22px;
-      border-radius: 50%;
-      display: flex;
-      align-items: center;
-      justify-content: center;
-      z-index: 2;
-    }
-
-    .card-size-sm .card-rank-badge {
-      width: 17px;
-      height: 17px;
-      font-size: 0.65rem;
-      top: 2px;
-      left: 2px;
-    }
-
-    .card-name-txt {
-      font-size: 0.76rem;
-      font-weight: 700;
-      color: #fff;
-      line-height: 1.1;
-    }
-
-    .card-sub-txt {
-      font-size: 0.62rem;
-      color: var(--gold-light);
-    }
-
-    .card-size-sm .card-name-txt { font-size: 0.58rem; }
-    .card-size-sm .card-sub-txt { display: none; }
-
-    .unplayable-tag {
-      position: absolute;
-      top: 6px;
-      right: 6px;
-      background: rgba(217, 67, 67, 0.9);
-      color: #fff;
-      font-size: 0.6rem;
-      padding: 2px 5px;
-      border-radius: 3px;
-      font-weight: 700;
-      z-index: 2;
-    }
-
-    /* CSSフォールバック（画像未ロード時用） */
-    .card-fallback {
-      width: 100%;
-      height: 100%;
-      display: flex;
-      flex-direction: column;
-      align-items: center;
-      justify-content: center;
-      background: radial-gradient(circle at top, #2c3242, #12151e);
-      color: var(--gold-light);
-      padding: 6px;
-      text-align: center;
-    }
-
-    .card-fallback-rank {
-      font-family: 'Cinzel', serif;
-      font-size: 1.6rem;
-      font-weight: 800;
-    }
-
+    .badge-shield { background: rgba(59,168,118,0.25); color: #6be0aa; border: 1px solid #3ba876; }
+    .badge-sage { background: rgba(91,141,239,0.25); color: #8cb4ff; border: 1px solid #5b8def; }
+    .badge-dead { background: rgba(217,67,67,0.25); color: #ff8a8a; border: 1px solid #d94343; }
+    .opponent-body { display: flex; align-items: center; gap: 10px; }
+    .mini-hand-area { display: flex; gap: 4px; flex-shrink: 0; }
+    .discard-strip { display: flex; gap: 5px; flex-wrap: wrap; align-items: center; min-height: 58px; flex: 1; padding: 5px 8px; background: rgba(0,0,0,0.35); border: 1px solid rgba(255,255,255,0.08); border-radius: 6px; }
+    .discard-empty { font-size: 0.76rem; color: rgba(255,255,255,0.45); margin: auto; }
+    .center-table { display: flex; align-items: center; justify-content: center; gap: 20px; padding: 12px 16px; background: rgba(12,15,22,0.78); border: 1px solid var(--panel-border); border-radius: 12px; backdrop-filter: blur(6px); flex-wrap: wrap; }
+    .deck-zone { display: flex; align-items: center; gap: 18px; }
+    .pile-box { display: flex; flex-direction: column; align-items: center; gap: 5px; position: relative; }
+    .pile-label { font-size: 0.74rem; color: var(--text-muted); }
+    .deck-count-badge { position: absolute; top: -6px; right: -8px; background: var(--gold); color: #111; font-weight: 800; font-size: 0.86rem; width: 26px; height: 26px; border-radius: 50%; display: flex; align-items: center; justify-content: center; box-shadow: 0 2px 6px rgba(0,0,0,0.7); z-index: 3; }
+    .reincarnation-wrapper { display: flex; align-items: center; justify-content: center; width: 72px; height: 72px; }
+    .reincarnation-card { transform: rotate(90deg); transition: all 0.4s; }
+    .reincarnation-used { opacity: 0.22; filter: grayscale(1); }
+    .status-banner { flex: 1; min-width: 250px; display: flex; flex-direction: column; gap: 6px; }
+    .phase-prompt { font-size: 1rem; font-weight: 700; color: var(--gold-light); line-height: 1.4; }
+    .mini-log-feed { display: flex; flex-direction: column; gap: 3px; background: rgba(0,0,0,0.35); border-left: 3px solid var(--gold); padding: 6px 10px; border-radius: 0 6px 6px 0; }
+    .mini-log-line { font-size: 0.78rem; color: #b8b3a8; line-height: 1.35; }
+    .mini-log-line.latest { color: #fff; font-weight: 600; }
+    .meta-chips { font-size: 0.75rem; color: var(--text-muted); display: flex; gap: 10px; flex-wrap: wrap; }
+    .meta-chip { background: rgba(255,255,255,0.06); padding: 2px 8px; border-radius: 4px; border: 1px solid rgba(255,255,255,0.1); }
+    .self-panel { background: var(--panel-bg); border: 1px solid var(--panel-border); border-radius: 12px; padding: 12px 16px; display: flex; flex-direction: column; gap: 10px; }
+    .self-panel.active-turn { box-shadow: 0 0 24px rgba(212,175,55,0.22); border-color: var(--gold); }
+    .self-layout { display: flex; flex-direction: column; align-items: center; gap: 12px; }
+    .self-hand { display: flex; gap: 18px; align-items: center; justify-content: center; padding: 6px 0; }
+    .selected-action-bar { width: 100%; max-width: 680px; background: rgba(212,175,55,0.1); border: 1px solid var(--gold); border-radius: 10px; padding: 10px 14px; display: flex; align-items: center; justify-content: space-between; gap: 12px; flex-wrap: wrap; }
+    .selected-action-info { flex: 1; min-width: 210px; text-align: left; }
+    .selected-action-title { font-weight: 700; color: var(--gold-light); font-size: 0.92rem; margin-bottom: 3px; }
+    .selected-action-desc { font-size: 0.78rem; color: #e4e0d5; line-height: 1.45; }
+    .self-discards-row { width: 100%; display: flex; align-items: center; gap: 10px; flex-wrap: wrap; }
+    .self-discards-title { font-size: 0.76rem; color: var(--text-muted); white-space: nowrap; }
+    .card { position: relative; border-radius: 8px; overflow: hidden; background: #141720; border: 2px solid rgba(212,175,55,0.45); box-shadow: 0 6px 16px rgba(0,0,0,0.65); transition: transform 0.2s ease, box-shadow 0.2s ease, border-color 0.2s ease; flex-shrink: 0; }
+    .card img { width: 100%; height: 100%; object-fit: cover; display: block; }
+    .card-size-lg { width: 132px; height: 185px; }
+    .card-size-sm { width: 48px; height: 67px; border-radius: 5px; border-width: 1px; }
+    .card-clickable { cursor: pointer; }
+    .card-clickable:hover { transform: translateY(-6px); border-color: var(--gold-light); box-shadow: 0 12px 24px rgba(212,175,55,0.35); z-index: 5; }
+    .card-selected { transform: translateY(-10px) scale(1.04) !important; border-color: var(--gold-light) !important; box-shadow: 0 0 24px rgba(243,215,120,0.65) !important; z-index: 6; }
+    .card-disabled { opacity: 0.65; filter: grayscale(0.35); }
+    .card-bottom-caption { position: absolute; bottom: 0; left: 0; right: 0; background: linear-gradient(transparent, rgba(0,0,0,0.88) 45%); padding: 12px 4px 3px; text-align: center; pointer-events: none; }
+    .card-size-sm .card-bottom-caption { padding: 6px 2px 2px; }
+    .card-name-txt { font-size: 0.78rem; font-weight: 700; color: #fff; line-height: 1.1; text-shadow: 0 1px 3px #000; }
+    .card-size-sm .card-name-txt { font-size: 0.56rem; }
+    .unplayable-tag { position: absolute; top: 6px; right: 6px; background: rgba(217,67,67,0.92); color: #fff; font-size: 0.62rem; padding: 2px 6px; border-radius: 4px; font-weight: 700; z-index: 2; }
+    .card-fallback { width: 100%; height: 100%; display: flex; flex-direction: column; align-items: center; justify-content: center; background: radial-gradient(circle at top, #2c3242, #12151e); color: var(--gold-light); padding: 6px; text-align: center; }
+    .card-fallback-rank { font-family: 'Cinzel', serif; font-size: 1.8rem; font-weight: 800; }
     .card-size-sm .card-fallback-rank { font-size: 1rem; }
-
-    .card-back-fallback {
-      width: 100%;
-      height: 100%;
-      background: repeating-linear-gradient(
-        45deg,
-        #161b26,
-        #161b26 6px,
-        #1e2534 6px,
-        #1e2534 12px
-      );
-      display: flex;
-      align-items: center;
-      justify-content: center;
-      font-family: 'Cinzel', serif;
-      color: var(--gold);
-      font-size: 0.75rem;
-      letter-spacing: 0.1em;
-    }
-
-    /* モーダル・オーバーレイ */
-    .modal-backdrop {
-      position: fixed;
-      inset: 0;
-      background: rgba(4, 6, 10, 0.84);
-      backdrop-filter: blur(6px);
-      display: flex;
-      align-items: center;
-      justify-content: center;
-      z-index: 100;
-      padding: 16px;
-      animation: fadeIn 0.2s ease;
-    }
-
-    @keyframes fadeIn {
-      from { opacity: 0; }
-      to { opacity: 1; }
-    }
-
-    .modal-box {
-      background: #141822;
-      border: 1px solid var(--gold);
-      border-radius: 14px;
-      max-width: 560px;
-      width: 100%;
-      max-height: 90vh;
-      overflow-y: auto;
-      padding: 22px;
-      box-shadow: 0 20px 60px rgba(0, 0, 0, 0.85);
-      display: flex;
-      flex-direction: column;
-      gap: 16px;
-      text-align: center;
-    }
-
-    .modal-box.wide {
-      max-width: 820px;
-    }
-
-    .modal-title {
-      font-size: 1.25rem;
-      font-weight: 700;
-      color: var(--gold-light);
-      border-bottom: 1px solid rgba(212, 175, 55, 0.25);
-      padding-bottom: 10px;
-    }
-
-    .modal-desc {
-      font-size: 0.92rem;
-      line-height: 1.6;
-      color: var(--text-main);
-    }
-
-    .modal-cards-row {
-      display: flex;
-      justify-content: center;
-      gap: 16px;
-      flex-wrap: wrap;
-      padding: 6px 0;
-    }
-
-    .guess-grid {
-      display: grid;
-      grid-template-columns: repeat(2, 1fr);
-      gap: 8px;
-    }
-
-    .guess-btn {
-      display: flex;
-      align-items: center;
-      gap: 8px;
-      padding: 8px 10px;
-      background: rgba(255, 255, 255, 0.05);
-      border: 1px solid rgba(255, 255, 255, 0.16);
-      border-radius: 8px;
-      color: var(--text-main);
-      cursor: pointer;
-      font-family: inherit;
-      text-align: left;
-      transition: all 0.15s;
-    }
-
-    .guess-btn:hover {
-      border-color: var(--gold);
-      background: rgba(212, 175, 55, 0.15);
-    }
-
-    .guess-num {
-      font-family: 'Cinzel', serif;
-      font-weight: 800;
-      color: var(--gold);
-      width: 24px;
-      text-align: center;
-    }
-
-    /* パス画面 */
-    .pass-screen {
-      position: fixed;
-      inset: 0;
-      background: #0a0c10;
-      z-index: 90;
-      display: flex;
-      flex-direction: column;
-      align-items: center;
-      justify-content: center;
-      gap: 20px;
-      padding: 24px;
-      text-align: center;
-    }
-
-    /* 効果確認＆ログ引き出し */
-    .card-detail-toast {
-      font-size: 0.78rem;
-      color: var(--text-muted);
-      text-align: center;
-      min-height: 1.2em;
-    }
-
-    .log-list {
-      text-align: left;
-      max-height: 360px;
-      overflow-y: auto;
-      display: flex;
-      flex-direction: column;
-      gap: 6px;
-      font-size: 0.84rem;
-    }
-
-    .log-item {
-      padding: 6px 10px;
-      background: rgba(255, 255, 255, 0.04);
-      border-radius: 6px;
-      border-left: 2px solid rgba(212, 175, 55, 0.4);
-      line-height: 1.45;
-    }
-
-    .log-item.important {
-      border-left-color: var(--danger);
-      background: rgba(217, 67, 67, 0.1);
-    }
-
-    .log-item.reborn {
-      border-left-color: var(--gold);
-      background: rgba(212, 175, 55, 0.12);
-    }
-
-    /* カード一覧図鑑 */
-    .catalog-grid {
-      display: grid;
-      grid-template-columns: repeat(auto-fill, minmax(230px, 1fr));
-      gap: 10px;
-      text-align: left;
-    }
-
-    .catalog-item {
-      display: flex;
-      gap: 10px;
-      background: rgba(255, 255, 255, 0.04);
-      border: 1px solid rgba(255, 255, 255, 0.12);
-      border-radius: 8px;
-      padding: 8px;
-    }
-
-    .catalog-info {
-      font-size: 0.75rem;
-      line-height: 1.45;
-      color: #d8d4ca;
-    }
-
-    .catalog-title {
-      font-weight: 700;
-      color: var(--gold-light);
-      font-size: 0.85rem;
-      margin-bottom: 3px;
-    }
-
-    /* リザルト画面 */
-    .result-players {
-      display: flex;
-      flex-direction: column;
-      gap: 10px;
-    }
-
-    .result-row {
-      display: flex;
-      align-items: center;
-      justify-content: space-between;
-      padding: 10px 14px;
-      background: rgba(255, 255, 255, 0.05);
-      border-radius: 8px;
-      border: 1px solid rgba(255, 255, 255, 0.1);
-    }
-
-    .result-row.winner {
-      border-color: var(--gold);
-      background: rgba(212, 175, 55, 0.15);
-    }
-
-    /* モバイル調整 */
+    .card-back-fallback { width: 100%; height: 100%; background: repeating-linear-gradient(45deg, #161b26, #161b26 6px, #1e2534 6px, #1e2534 12px); display: flex; align-items: center; justify-content: center; font-family: 'Cinzel', serif; color: var(--gold); font-size: 0.75rem; letter-spacing: 0.1em; }
+    .modal-backdrop { position: fixed; inset: 0; background: rgba(4,6,10,0.85); backdrop-filter: blur(6px); display: flex; align-items: center; justify-content: center; z-index: 100; padding: 16px; }
+    .modal-box { background: #141822; border: 1px solid var(--gold); border-radius: 14px; max-width: 560px; width: 100%; max-height: 90vh; overflow-y: auto; padding: 22px; box-shadow: 0 20px 60px rgba(0,0,0,0.88); display: flex; flex-direction: column; gap: 16px; text-align: center; }
+    .modal-box.wide { max-width: 840px; }
+    .modal-title { font-size: 1.25rem; font-weight: 700; color: var(--gold-light); border-bottom: 1px solid rgba(212,175,55,0.25); padding-bottom: 10px; }
+    .modal-desc { font-size: 0.92rem; line-height: 1.6; color: var(--text-main); }
+    .modal-cards-row { display: flex; justify-content: center; gap: 16px; flex-wrap: wrap; padding: 6px 0; }
+    .guess-grid { display: grid; grid-template-columns: repeat(2, 1fr); gap: 8px; }
+    .guess-btn { display: flex; align-items: center; gap: 8px; padding: 9px 10px; background: rgba(255,255,255,0.05); border: 1px solid rgba(255,255,255,0.16); border-radius: 8px; color: var(--text-main); cursor: pointer; font-family: inherit; text-align: left; }
+    .guess-btn:hover { border-color: var(--gold); background: rgba(212,175,55,0.18); }
+    .guess-num { font-family: 'Cinzel', serif; font-weight: 800; color: var(--gold); width: 24px; text-align: center; }
+    .pass-screen { position: fixed; inset: 0; background: #090b10; z-index: 90; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 20px; padding: 24px; text-align: center; }
+    .log-list { text-align: left; max-height: 360px; overflow-y: auto; display: flex; flex-direction: column; gap: 6px; font-size: 0.84rem; }
+    .log-item { padding: 7px 10px; background: rgba(255,255,255,0.04); border-radius: 6px; border-left: 2px solid rgba(212,175,55,0.4); line-height: 1.45; }
+    .log-item.important { border-left-color: var(--danger); background: rgba(217,67,67,0.12); }
+    .log-item.reborn { border-left-color: var(--gold); background: rgba(212,175,55,0.14); }
+    .catalog-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(240px, 1fr)); gap: 10px; text-align: left; }
+    .catalog-item { display: flex; gap: 10px; background: rgba(255,255,255,0.04); border: 1px solid rgba(255,255,255,0.12); border-radius: 8px; padding: 8px; }
+    .catalog-info { font-size: 0.75rem; line-height: 1.45; color: #d8d4ca; }
+    .catalog-title { font-weight: 700; color: var(--gold-light); font-size: 0.85rem; margin-bottom: 3px; }
+    .result-players { display: flex; flex-direction: column; gap: 8px; }
+    .result-row { display: flex; align-items: center; justify-content: space-between; padding: 10px 14px; background: rgba(255,255,255,0.05); border-radius: 8px; border: 1px solid rgba(255,255,255,0.1); }
+    .result-row.winner { border-color: var(--gold); background: rgba(212,175,55,0.16); }
     @media (max-width: 640px) {
-      header { padding: 8px 12px; }
-      .brand h1 { font-size: 1.2rem; }
-      .brand span { display: none; }
-      .btn { padding: 6px 10px; font-size: 0.78rem; }
-      .card-size-lg { width: 104px; height: 146px; }
-      .center-table { gap: 12px; padding: 10px; }
-      .opponents-row { grid-template-columns: 1fr; }
-      .guess-grid { grid-template-columns: 1fr; }
+      header { padding: 8px 12px; } .brand h1 { font-size: 1.2rem; } .brand span { display: none; }
+      .btn { padding: 6px 10px; font-size: 0.78rem; } .card-size-lg { width: 112px; height: 157px; }
+      .center-table { gap: 12px; padding: 10px; } .opponents-row { grid-template-columns: 1fr; }
+      .guess-grid { grid-template-columns: 1fr; } .tab-btn { font-size: 0.75rem; }
     }
   </style>
 </head>
 <body>
 
 <header>
-  <div class="brand">
-    <h1>XENO</h1>
-    <span>- 18枚の心理戦 -</span>
-  </div>
+  <div class="brand"><h1>XENO</h1><span>- 18枚の心理戦 -</span></div>
   <div class="header-actions">
-    <button class="btn" onclick="openCatalogModal()">📖 カード・ルール</button>
+    <button class="btn" onclick="openCatalogModal()">📖 ルール</button>
     <button class="btn" id="btnShowLogs" onclick="openLogsModal()" style="display:none;">📜 ログ</button>
-    <button class="btn" id="btnBackSetup" onclick="confirmReset()" style="display:none;">⚙ 設定へ</button>
+    <button class="btn" id="btnBackSetup" onclick="confirmReset()" style="display:none;">⚙ ロビーへ</button>
   </div>
 </header>
 
 <main id="appRoot"></main>
 <div id="modalContainer"></div>
 
-<script>
-// ==========================================
-// 1. カード定義 & マスタデータ
-// ==========================================
+<script type="module">
+import { initializeApp } from 'https://www.gstatic.com/firebasejs/13.4.0/firebase-app.js';
+import { getAuth, signInAnonymously, onAuthStateChanged } from 'https://www.gstatic.com/firebasejs/13.4.0/firebase-auth.js';
+import { getDatabase, ref, set, get, update, onValue, runTransaction } from 'https://www.gstatic.com/firebasejs/13.4.0/firebase-database.js';
+
+const firebaseConfig = {
+  apiKey: "AIzaSyAkO8UG_F7vSjjdlL0mAfvAAoon6RzpXmU",
+  authDomain: "xeno-98f4e.firebaseapp.com",
+  databaseURL: "https://xeno-98f4e-default-rtdb.firebaseio.com",
+  projectId: "xeno-98f4e",
+  storageBucket: "xeno-98f4e.firebasestorage.app",
+  messagingSenderId: "1030888894412",
+  appId: "1:1030888894412:web:b48ecf1d523d08c6527769"
+};
+
+let fbAuth = null, fbDb = null, myUid = null, fbStatus = 'connecting', fbErrorMsg = '';
+let uiMode = 'SETUP', setupTab = 'online';
+let activeUnsubscribes = [], onlineLobbyMeta = null;
+
+try {
+  const fbApp = initializeApp(firebaseConfig);
+  fbAuth = getAuth(fbApp);
+  fbDb = getDatabase(fbApp);
+  onAuthStateChanged(fbAuth, (user) => {
+    if (user) { myUid = user.uid; fbStatus = 'ready'; onFirebaseReady(); }
+  });
+  signInAnonymously(fbAuth).catch((err) => {
+    fbStatus = 'error';
+    fbErrorMsg = err.code === 'auth/operation-not-allowed'
+      ? 'FirebaseのAuthenticationで「匿名」ログインを有効にしてください。'
+      : '認証エラー: ' + err.message;
+    if (uiMode === 'SETUP') renderSetup();
+  });
+} catch (e) { fbStatus = 'error'; fbErrorMsg = e.message; }
+
 const CARDS_DATA = {
-  1:  { rank: 1,  name: '少年', sub: '革命',     count: 2, img: 'No1.jpg',  desc: '1枚目は効果なし。既に場に1枚以上出ている状態で2枚目が使用された場合、相手1人を指名し山札から1枚引かせて2枚の手札を全公開させ、1枚選んで捨てさせる（英雄を捨てさせた場合は転生）。※山札0枚時は効果を発動せずゲーム終了。' },
-  2:  { rank: 2,  name: '兵士', sub: '捜査',     count: 2, img: 'No2.jpg',  desc: '他プレイヤー1人とカードの種類を1つ宣言する。相手の手札が一致していれば対象は脱落する。（英雄を当てた場合は脱落せず転生）' },
-  3:  { rank: 3,  name: '占師', sub: '透視',     count: 2, img: 'No3.jpg',  desc: '他プレイヤー1人を指名し、そのプレイヤーの手札を非公開で見ることができる。' },
-  4:  { rank: 4,  name: '乙女', sub: '守護',     count: 2, img: 'No4.jpg',  desc: '次の自分の手番が来るまで、他プレイヤーのカードの効果を受けない（対象に選ばれても不発になる）。' },
-  5:  { rank: 5,  name: '死神', sub: '疫病',     count: 2, img: 'No5.jpg',  desc: '他プレイヤー1人を指名し山札から1枚引かせてシャッフルし、裏向きのまま1枚選んで捨てさせる（英雄が捨てられた場合は転生）。※山札0枚時は効果を発動せずゲーム終了。' },
-  6:  { rank: 6,  name: '貴族', sub: '決闘',     count: 2, img: 'No6.jpg',  desc: '他プレイヤー1人を指名し、非公開で手札を見せ合い数字の小さい方が脱落する。同じ数字の場合は両者脱落。（動画版新ルールON時は1枚目が「対面：見せ合いのみ」）' },
-  7:  { rank: 7,  name: '賢者', sub: '選択',     count: 2, img: 'No7.jpg',  desc: '次の自分の手番のドロー時、1枚引く代わりに3枚引き（山札2枚以下なら可能な限り引く）、1枚を選んで残りを山札に戻してシャッフルする。転生しても継続。' },
-  8:  { rank: 8,  name: '精霊', sub: '交換',     count: 2, img: 'No8.jpg',  desc: '他プレイヤー1人を指名し、お互いの手札を交換する。' },
-  9:  { rank: 9,  name: '皇帝', sub: '公開処刑', count: 1, img: 'No9.jpg',  desc: '他プレイヤー1人を指名し山札から1枚引かせて2枚の手札を全公開させ、1枚選んで捨てさせる。英雄を捨てさせた場合は転生させず即脱落させる。※山札0枚時は効果を発動せずゲーム終了。' },
+  1:  { rank: 1,  name: '少年', sub: '革命', count: 2, img: 'No1.jpg', desc: '1枚目は効果なし。既に場に1枚以上出ている状態で2枚目が使用された場合、相手1人を指名し山札から1枚引かせて2枚の手札を全公開させ、1枚選んで捨てさせる（英雄を捨てさせた場合は転生）。※山札0枚時は効果を発動せずゲーム終了。' },
+  2:  { rank: 2,  name: '兵士', sub: '捜査', count: 2, img: 'No2.jpg', desc: '他プレイヤー1人とカードの種類を1つ宣言する。相手の手札が一致していれば対象は脱落する。（英雄を当てた場合は脱落せず転生）' },
+  3:  { rank: 3,  name: '占師', sub: '透視', count: 2, img: 'No3.jpg', desc: '他プレイヤー1人を指名し、そのプレイヤーの手札を非公開で見ることができる。' },
+  4:  { rank: 4,  name: '乙女', sub: '守護', count: 2, img: 'No4.jpg', desc: '次の自分の手番が来るまで、他プレイヤーのカードの効果を受けない（対象に選ばれても不発になる）。' },
+  5:  { rank: 5,  name: '死神', sub: '疫病', count: 2, img: 'No5.jpg', desc: '他プレイヤー1人を指名し山札から1枚引かせてシャッフルし、裏向きのまま1枚選んで捨てさせる（英雄が捨てられた場合は転生）。※山札0枚時は効果を発動せずゲーム終了。' },
+  6:  { rank: 6,  name: '貴族', sub: '決闘', count: 2, img: 'No6.jpg', desc: '他プレイヤー1人を指名し、非公開で手札を見せ合い数字の小さい方が脱落する。同じ数字の場合は両者脱落。（新ルールON時は1枚目が「対面：見せ合いのみ」）' },
+  7:  { rank: 7,  name: '賢者', sub: '選択', count: 2, img: 'No7.jpg', desc: '次の自分の手番のドロー時、1枚引く代わりに3枚引き（山札2枚以下なら可能な限り引く）、1枚を選んで残りを山札に戻してシャッフルする。転生しても継続。' },
+  8:  { rank: 8,  name: '精霊', sub: '交換', count: 2, img: 'No8.jpg', desc: '他プレイヤー1人を指名し、お互いの手札を交換する。' },
+  9:  { rank: 9,  name: '皇帝', sub: '公開処刑', count: 1, img: 'No9.jpg', desc: '他プレイヤー1人を指名し山札から1枚引かせて2枚の手札を全公開させ、1枚選んで捨てさせる。英雄を捨てさせた場合は転生させず即脱落させる。※山札0枚時は効果を発動せずゲーム終了。' },
   10: { rank: 10, name: '英雄', sub: '潜伏・転生', count: 1, img: 'No10.jpg', desc: '自分のターンに使用することはできない。皇帝以外の効果で捨てさせられた時、持っている手札を全て捨てて「転生札」を新たな手札に加えて復活（転生）する。' }
 };
 
-// ==========================================
-// 2. ゲーム状態管理
-// ==========================================
 let settings = {
-  mode: 'cpu',       // 'cpu' | 'pass'
-  playerCount: 3,    // 2 | 3 | 4
-  nobleRule: 'std',  // 'std' (すべて決闘) | 'new' (1枚目は対面)
-  cpuLevel: 'hard'   // 'normal' | 'hard'
+  playerCount: 3, nobleRule: 'std', cpuLevel: 'hard',
+  playerName: localStorage.getItem('xeno_player_name') || '', joinPin: ''
 };
 
-let state = {
-  gameId: 0,
-  phase: 'SETUP',    // SETUP, PASS_SCREEN, PLAY_CARD, SELECT_TARGET, MODAL_WAIT, GAME_OVER
-  deck: [],
-  reincarnationCard: null,
-  players: [],
-  currentPlayerIdx: 0,
-  selectedCard: null,
-  selectedTargetIdx: null,
-  lastActionText: '',
-  hoverInfoText: 'カードにカーソルを合わせる（または捨て札をタップ）すると効果を確認できます。',
-  logs: [],
-  winnerInfo: null
+let viewState = {
+  isOnline: false, mode: 'cpu', roomCode: null, isHost: false, myPlayerId: 0,
+  localPassWait: false, localDuelRevealed: false, selectedHandCardId: null, pub: null, priv: null
 };
 
-// ==========================================
-// 3. 画像読み込みヘルパー（ルート / Images/ 両対応）
-// ==========================================
-function handleImgError(imgEl, filename, isBack = false) {
-  if (!imgEl.dataset.triedImages) {
-    imgEl.dataset.triedImages = '1';
-    imgEl.src = './Images/' + filename;
-    return;
-  }
+let engine = {
+  active: false, sessionId: 0, pub: null, secret: null, lastProcessedReqId: null, cpuTimer: null
+};
+
+function handleImgError(imgEl, filename, isBack) {
+  if (!imgEl.dataset.triedImages) { imgEl.dataset.triedImages = '1'; imgEl.src = './Images/' + filename; return; }
   const parent = imgEl.parentElement;
   if (!parent) return;
   imgEl.style.display = 'none';
   const fb = document.createElement('div');
-  if (isBack) {
-    fb.className = 'card-back-fallback';
-    fb.textContent = 'XENO';
-  } else {
-    const rank = imgEl.dataset.rank || '?';
-    const name = imgEl.dataset.name || '';
+  if (isBack) { fb.className = 'card-back-fallback'; fb.textContent = 'XENO'; }
+  else {
     fb.className = 'card-fallback';
-    fb.innerHTML = `<div class="card-fallback-rank">${rank}</div><div style="font-size:0.7rem;margin-top:2px;">${name}</div>`;
+    fb.innerHTML = '<div class="card-fallback-rank">' + (imgEl.dataset.rank || '?') + '</div><div style="font-size:0.75rem;margin-top:2px;">' + (imgEl.dataset.name || '') + '</div>';
   }
   parent.insertBefore(fb, imgEl);
 }
 
-function createCardHTML(card, sizeClass = 'card-size-lg', options = {}) {
-  const {
-    faceDown = false,
-    clickable = false,
-    disabled = false,
-    showUnplayableTag = false,
-    onClickAttr = '',
-    hoverAttr = '',
-    extraClass = ''
-  } = options;
-
-  if (faceDown) {
-    return `
-      <div class="card ${sizeClass} ${clickable ? 'card-clickable' : ''} ${extraClass}" ${onClickAttr}>
-        <img src="./card_back.jpg" alt="XENO Card Back" onerror="handleImgError(this, 'card_back.jpg', true)">
-      </div>
-    `;
+function createCardHTML(rankOrCard, sizeClass, opts) {
+  const o = opts || {};
+  const sc = sizeClass || 'card-size-lg';
+  if (o.faceDown) {
+    return '<div class="card ' + sc + (o.clickable ? ' card-clickable' : '') + ' ' + (o.extraClass || '') + '" ' + (o.onClickAttr || '') + '>'
+      + '<img src="./card_back.jpg" alt="Back" onerror="handleImgError(this,\'card_back.jpg\',true)"></div>';
   }
-
-  const info = CARDS_DATA[card.rank];
-  return `
-    <div class="card ${sizeClass} ${clickable ? 'card-clickable' : ''} ${disabled ? 'card-disabled' : ''} ${extraClass}"
-         ${onClickAttr} ${hoverAttr}>
-      <div class="card-rank-badge">${info.rank}</div>
-      ${showUnplayableTag ? '<div class="unplayable-tag">使用不可</div>' : ''}
-      <img src="./${info.img}" alt="${info.name}" data-rank="${info.rank}" data-name="${info.name}"
-           onerror="handleImgError(this, '${info.img}', false)">
-      <div class="card-overlay-label">
-        <div class="card-name-txt">${info.name}</div>
-        <div class="card-sub-txt">${info.sub}</div>
-      </div>
-    </div>
-  `;
+  const rank = typeof rankOrCard === 'object' ? rankOrCard.rank : rankOrCard;
+  const info = CARDS_DATA[rank];
+  return '<div class="card ' + sc + (o.clickable ? ' card-clickable' : '') + (o.selected ? ' card-selected' : '') + (o.disabled ? ' card-disabled' : '') + ' ' + (o.extraClass || '') + '" ' + (o.onClickAttr || '') + '>'
+    + (o.showUnplayableTag ? '<div class="unplayable-tag">使用不可</div>' : '')
+    + '<img src="./' + info.img + '" alt="' + info.name + '" data-rank="' + info.rank + '" data-name="' + info.name + '" onerror="handleImgError(this,\'' + info.img + '\',false)">'
+    + '<div class="card-bottom-caption"><div class="card-name-txt">' + info.name + '</div></div></div>';
 }
 
-// ==========================================
-// 4. ユーティリティ & ログ
-// ==========================================
-function shuffle(array) {
-  for (let i = array.length - 1; i > 0; i--) {
+function shuffle(arr) {
+  for (let i = arr.length - 1; i > 0; i--) {
     const j = Math.floor(Math.random() * (i + 1));
-    [array[i], array[j]] = [array[j], array[i]];
+    [arr[i], arr[j]] = [arr[j], arr[i]];
   }
-  return array;
+  return arr;
+}
+function cardLabel(r) { const c = CARDS_DATA[r]; return '【' + c.rank + '】' + c.name + '（' + c.sub + '）'; }
+function escapeHtml(s) { return String(s).replace(/[&<>"']/g, m => ({ '&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;' }[m])); }
+function copyText(txt, btn) {
+  navigator.clipboard.writeText(txt).then(() => {
+    const orig = btn.textContent; btn.textContent = '✅ コピーしました！';
+    setTimeout(() => { btn.textContent = orig; }, 1600);
+  }).catch(() => alert('コピー値: ' + txt));
 }
 
-function addLog(text, type = 'normal') {
-  state.logs.unshift({ text, type });
-  state.lastActionText = text;
+function onFirebaseReady() {
+  const urlRoom = new URLSearchParams(window.location.search).get('room');
+  if (urlRoom && /^\d{4}$/.test(urlRoom)) {
+    settings.joinPin = urlRoom; setupTab = 'online';
+    if (uiMode === 'SETUP') renderSetup();
+    return;
+  }
+  const savedRoom = localStorage.getItem('xeno_active_room');
+  if (savedRoom && /^\d{4}$/.test(savedRoom) && uiMode === 'SETUP') {
+    attemptReconnectRoom(savedRoom);
+  } else if (uiMode === 'SETUP') renderSetup();
 }
 
-function cardLabel(rank) {
-  const c = CARDS_DATA[rank];
-  return `【${c.rank}】${c.name}（${c.sub}）`;
-}
-
-function getFieldCardCount(rank) {
-  let count = 0;
-  for (const p of state.players) {
-    for (const c of p.discards) {
-      if (c.rank === rank) count++;
+async function attemptReconnectRoom(roomCode) {
+  try {
+    const snap = await get(ref(fbDb, 'rooms/' + roomCode + '/meta'));
+    if (!snap.exists()) { localStorage.removeItem('xeno_active_room'); renderSetup(); return; }
+    const meta = snap.val();
+    if (!(meta.playerList || []).some(p => p.uid === myUid)) {
+      localStorage.removeItem('xeno_active_room'); renderSetup(); return;
     }
-  }
-  return count;
+    await enterOnlineRoom(roomCode, meta);
+  } catch (e) { localStorage.removeItem('xeno_active_room'); renderSetup(); }
 }
 
-// ==========================================
-// 5. ゲーム初期化・セットアップ
-// ==========================================
+function unsubscribeFirebase() { activeUnsubscribes.forEach(fn => { try { fn(); } catch(e) {} }); activeUnsubscribes = []; }
+function clearEngineTimers() { if (engine.cpuTimer) { clearTimeout(engine.cpuTimer); engine.cpuTimer = null; } }
+
 function renderSetup() {
-  state.phase = 'SETUP';
+  uiMode = 'SETUP';
   document.getElementById('btnShowLogs').style.display = 'none';
   document.getElementById('btnBackSetup').style.display = 'none';
+  clearEngineTimers(); unsubscribeFirebase();
 
-  const root = document.getElementById('appRoot');
-  root.innerHTML = `
-    <div class="setup-screen">
-      <div class="setup-title">XENO</div>
-      <div class="setup-sub">英雄が導く、たった18枚の極限心理戦</div>
+  let statusHtml = fbStatus === 'connecting'
+    ? '<div style="font-size:0.78rem; color:var(--gold); margin-bottom:12px;">🔄 オンラインサーバーに接続中...</div>'
+    : (fbStatus === 'ready'
+      ? '<div style="margin-bottom:12px;"><span class="online-badge">● オンライン接続準備完了</span></div>'
+      : '<div style="margin-bottom:12px;"><span class="online-badge error">⚠ 接続エラー：' + escapeHtml(fbErrorMsg) + '</span></div>');
 
-      <div class="form-group">
-        <label class="form-label">プレイモード</label>
-        <div class="option-grid">
-          <button class="option-btn ${settings.mode === 'cpu' ? 'active' : ''}" onclick="setSetting('mode', 'cpu')">🤖 1人でCPU対戦</button>
-          <button class="option-btn ${settings.mode === 'pass' ? 'active' : ''}" onclick="setSetting('mode', 'pass')">👥 パス＆プレイ（対面）</button>
-        </div>
-      </div>
+  let bodyHtml = '';
+  if (setupTab === 'online') {
+    bodyHtml = statusHtml
+      + '<div class="form-group"><label class="form-label">あなたの名前（ニックネーム）</label>'
+      + '<input class="text-input" id="inpPlayerName" maxlength="12" placeholder="例：タケト" value="' + escapeHtml(settings.playerName) + '" oninput="window._syncNameInput(this.value)"></div>'
+      + '<div style="display:grid; gap:14px;">'
+      + '<div style="background:rgba(255,255,255,0.03); border:1px solid rgba(212,175,55,0.25); border-radius:10px; padding:14px;">'
+      + '<div style="font-weight:700; color:var(--gold-light); margin-bottom:8px;">🏠 新しく部屋を作る（ホスト）</div>'
+      + '<div class="form-group" style="margin-bottom:10px;"><label class="form-label" style="font-size:0.78rem;">希望の4桁パスワード（空欄なら自動作成）</label>'
+      + '<input class="text-input pin-input" id="inpCreatePin" maxlength="4" inputmode="numeric" placeholder="例: 4829"></div>'
+      + '<button class="btn btn-primary" style="width:100%; padding:11px;" ' + (fbStatus !== 'ready' ? 'disabled' : '') + ' onclick="createOnlineRoom()">4桁パスワードで部屋を作成</button></div>'
+      + '<div style="background:rgba(255,255,255,0.03); border:1px solid rgba(255,255,255,0.14); border-radius:10px; padding:14px;">'
+      + '<div style="font-weight:700; color:#fff; margin-bottom:8px;">🚪 友達の部屋に入る（ゲスト）</div>'
+      + '<div class="form-group" style="margin-bottom:10px;"><label class="form-label" style="font-size:0.78rem;">4桁パスワードを入力</label>'
+      + '<input class="text-input pin-input" id="inpJoinPin" maxlength="4" inputmode="numeric" placeholder="0000" value="' + escapeHtml(settings.joinPin) + '"></div>'
+      + '<button class="btn" style="width:100%; padding:11px;" ' + (fbStatus !== 'ready' ? 'disabled' : '') + ' onclick="joinOnlineRoom()">部屋に参加する</button></div></div>';
+  } else {
+    bodyHtml = '<div class="form-group"><label class="form-label">プレイ人数</label><div class="option-grid">'
+      + [2,3,4].map(n => '<button class="option-btn ' + (settings.playerCount===n?'active':'') + '" onclick="setSetting(\'playerCount\',' + n + ')">' + n + '人</button>').join('')
+      + '</div></div>'
+      + (setupTab === 'cpu'
+        ? '<div class="form-group"><label class="form-label">CPUの強さ</label><div class="option-grid">'
+          + '<button class="option-btn ' + (settings.cpuLevel==='normal'?'active':'') + '" onclick="setSetting(\'cpuLevel\',\'normal\')">ふつう</button>'
+          + '<button class="option-btn ' + (settings.cpuLevel==='hard'?'active':'') + '" onclick="setSetting(\'cpuLevel\',\'hard\')">つよい（記憶・推理）</button></div></div>'
+        : '<div style="font-size:0.82rem; color:var(--text-muted); background:rgba(255,255,255,0.04); padding:10px; border-radius:8px; margin-bottom:16px; text-align:left;">👥 1台のスマホやPCを回して対戦します。手番交代や貴族の対決時には自動で目隠し画面を挟みます。</div>')
+      + '<div class="form-group"><label class="form-label">【6】貴族のルール</label><div class="option-grid">'
+      + '<button class="option-btn ' + (settings.nobleRule==='std'?'active':'') + '" onclick="setSetting(\'nobleRule\',\'std\')">標準（すべて決闘）</button>'
+      + '<button class="option-btn ' + (settings.nobleRule==='new'?'active':'') + '" onclick="setSetting(\'nobleRule\',\'new\')">新ルール（1枚目：対面）</button></div></div>'
+      + '<button class="btn btn-primary" style="width:100%; padding:13px; font-size:1.05rem;" onclick="startOfflineGame(\'' + setupTab + '\')">ゲームを開始する</button>';
+  }
 
-      <div class="form-group">
-        <label class="form-label">プレイ人数</label>
-        <div class="option-grid">
-          <button class="option-btn ${settings.playerCount === 2 ? 'active' : ''}" onclick="setSetting('playerCount', 2)">2人</button>
-          <button class="option-btn ${settings.playerCount === 3 ? 'active' : ''}" onclick="setSetting('playerCount', 3)">3人</button>
-          <button class="option-btn ${settings.playerCount === 4 ? 'active' : ''}" onclick="setSetting('playerCount', 4)">4人</button>
-        </div>
-      </div>
-
-      ${settings.mode === 'cpu' ? `
-      <div class="form-group">
-        <label class="form-label">CPUの思考レベル</label>
-        <div class="option-grid">
-          <button class="option-btn ${settings.cpuLevel === 'normal' ? 'active' : ''}" onclick="setSetting('cpuLevel', 'normal')">ふつう</button>
-          <button class="option-btn ${settings.cpuLevel === 'hard' ? 'active' : ''}" onclick="setSetting('cpuLevel', 'hard')">つよい（記憶・推理）</button>
-        </div>
-      </div>
-      ` : ''}
-
-      <div class="form-group">
-        <label class="form-label">【6】貴族のルール</label>
-        <div class="option-grid">
-          <button class="option-btn ${settings.nobleRule === 'std' ? 'active' : ''}" onclick="setSetting('nobleRule', 'std')">標準（すべて決闘）</button>
-          <button class="option-btn ${settings.nobleRule === 'new' ? 'active' : ''}" onclick="setSetting('nobleRule', 'new')">新ルール（1枚目：対面）</button>
-        </div>
-      </div>
-
-      <button class="btn btn-primary" style="width:100%; padding:13px; font-size:1.05rem; margin-top:8px;" onclick="startNewGame()">
-        ゲームを開始する
-      </button>
-    </div>
-  `;
+  document.getElementById('appRoot').innerHTML = '<div class="setup-screen"><div class="setup-title">XENO</div>'
+    + '<div class="setup-sub">英雄が導く、たった18枚の極限心理戦</div><div class="tab-row">'
+    + '<button class="tab-btn ' + (setupTab==='online'?'active':'') + '" onclick="selectLobbyTab(\'online\')">🌐 オンライン</button>'
+    + '<button class="tab-btn ' + (setupTab==='cpu'?'active':'') + '" onclick="selectLobbyTab(\'cpu\')">🤖 CPU対戦</button>'
+    + '<button class="tab-btn ' + (setupTab==='pass'?'active':'') + '" onclick="selectLobbyTab(\'pass\')">👥 対面プレイ</button></div>'
+    + bodyHtml + '</div>';
 }
 
-function setSetting(key, val) {
-  settings[key] = val;
-  renderSetup();
+window._syncNameInput = (v) => { settings.playerName = v; localStorage.setItem('xeno_player_name', v); };
+function selectLobbyTab(t) { setupTab = t; renderSetup(); }
+function setSetting(k, v) { settings[k] = v; renderSetup(); }
+
+function getValidatedName(fb) {
+  const inp = document.getElementById('inpPlayerName');
+  const raw = (inp ? inp.value : settings.playerName).trim();
+  if (raw) { settings.playerName = raw; localStorage.setItem('xeno_player_name', raw); return raw; }
+  return fb;
+}
+
+async function createOnlineRoom() {
+  if (fbStatus !== 'ready') return;
+  const hostName = getValidatedName('プレイヤー1');
+  const customPin = (document.getElementById('inpCreatePin')?.value || '').trim();
+  if (customPin && !/^\d{4}$/.test(customPin)) { alert('パスワードは4桁の半角数字で入力してください。'); return; }
+
+  let roomCode = customPin;
+  try {
+    if (roomCode) {
+      const snap = await get(ref(fbDb, 'rooms/' + roomCode + '/meta'));
+      if (snap.exists() && Date.now() - (snap.val().createdAt || 0) < 12 * 3600 * 1000 && snap.val().status !== 'CLOSED') {
+        alert('部屋番号「' + roomCode + '」は現在使用中です。別の番号をお試しください。'); return;
+      }
+    } else {
+      for (let i = 0; i < 10; i++) {
+        const c = String(Math.floor(1000 + Math.random() * 9000));
+        const snap = await get(ref(fbDb, 'rooms/' + c + '/meta'));
+        if (!snap.exists() || Date.now() - (snap.val().createdAt || 0) > 12 * 3600 * 1000) { roomCode = c; break; }
+      }
+      if (!roomCode) roomCode = String(Math.floor(1000 + Math.random() * 9000));
+    }
+    const metaData = {
+      hostUid: myUid, status: 'LOBBY', createdAt: Date.now(),
+      maxPlayers: settings.playerCount, nobleRule: settings.nobleRule, cpuLevel: settings.cpuLevel,
+      playerList: [{ uid: myUid, name: hostName, isCpu: false }]
+    };
+    await set(ref(fbDb, 'rooms/' + roomCode), { meta: metaData });
+    await enterOnlineRoom(roomCode, metaData);
+  } catch (err) { handleFirebaseOpError(err); }
+}
+
+async function joinOnlineRoom() {
+  if (fbStatus !== 'ready') return;
+  const pin = (document.getElementById('inpJoinPin')?.value || '').trim();
+  if (!/^\d{4}$/.test(pin)) { alert('4桁の数字パスワードを正しく入力してください。'); return; }
+  const guestName = getValidatedName('ゲスト');
+
+  try {
+    const metaRef = ref(fbDb, 'rooms/' + pin + '/meta');
+    const snap = await get(metaRef);
+    if (!snap.exists()) { alert('パスワード「' + pin + '」の部屋が見つかりません。'); return; }
+    const meta = snap.val();
+    if ((meta.playerList || []).some(p => p.uid === myUid)) { await enterOnlineRoom(pin, meta); return; }
+    if (meta.status !== 'LOBBY') { alert('この部屋はすでに対戦を開始しています。'); return; }
+    if ((meta.playerList || []).length >= meta.maxPlayers) { alert('この部屋は満員です。'); return; }
+
+    const tx = await runTransaction(metaRef, (curr) => {
+      if (!curr || curr.status !== 'LOBBY') return;
+      const pList = curr.playerList || [];
+      if (pList.some(p => p.uid === myUid)) return curr;
+      if (pList.length >= curr.maxPlayers) return;
+      pList.push({ uid: myUid, name: guestName === 'ゲスト' ? 'プレイヤー' + (pList.length + 1) : guestName, isCpu: false });
+      curr.playerList = pList;
+      return curr;
+    });
+    if (!tx.committed) { alert('入室できませんでした。'); return; }
+    await enterOnlineRoom(pin, tx.snapshot.val());
+  } catch (err) { handleFirebaseOpError(err); }
+}
+
+function handleFirebaseOpError(err) {
+  console.error(err);
+  if (err.message && err.message.includes('PERMISSION_DENIED')) {
+    alert('データベースへのアクセスが拒否されました。\nFirebaseのRealtime Database「ルール」タブでルールを「公開」したか確認してください。');
+  } else { alert('通信エラー：' + err.message); }
+}
+
+async function enterOnlineRoom(roomCode, initialMeta) {
+  unsubscribeFirebase();
+  localStorage.setItem('xeno_active_room', roomCode);
+  viewState.isOnline = true; viewState.mode = 'online'; viewState.roomCode = roomCode;
+  viewState.isHost = (initialMeta.hostUid === myUid); onlineLobbyMeta = initialMeta;
+  document.getElementById('btnBackSetup').style.display = 'inline-flex';
+
+  activeUnsubscribes.push(onValue(ref(fbDb, 'rooms/' + roomCode + '/meta'), (snap) => {
+    if (!snap.exists()) { alert('部屋が閉じられました。'); leaveRoom(true); return; }
+    const meta = snap.val();
+    onlineLobbyMeta = meta; viewState.isHost = (meta.hostUid === myUid);
+    if (meta.status === 'LOBBY') { uiMode = 'ONLINE_LOBBY'; renderOnlineLobby(); }
+    else if (meta.status === 'PLAYING' && uiMode !== 'GAME') { uiMode = 'GAME'; subscribeGameNodes(roomCode, meta); }
+  }));
+
+  if (initialMeta.status === 'PLAYING') { uiMode = 'GAME'; subscribeGameNodes(roomCode, initialMeta); }
+  else { uiMode = 'ONLINE_LOBBY'; renderOnlineLobby(); }
+}
+
+function subscribeGameNodes(roomCode, meta) {
+  document.getElementById('btnShowLogs').style.display = 'inline-flex';
+  const slot = (meta.playerList || []).findIndex(p => p.uid === myUid);
+  viewState.myPlayerId = slot >= 0 ? slot : 0;
+
+  if (viewState.isHost && !engine.active) {
+    get(ref(fbDb, 'rooms/' + roomCode + '/private/' + myUid + '/hostSecret')).then(async (secSnap) => {
+      const pubSnap = await get(ref(fbDb, 'rooms/' + roomCode + '/public'));
+      if (secSnap.exists() && pubSnap.exists()) {
+        engine.active = true; engine.sessionId++;
+        engine.secret = secSnap.val(); engine.pub = pubSnap.val();
+        settings.nobleRule = meta.nobleRule || 'std'; settings.cpuLevel = meta.cpuLevel || 'hard';
+        if (engine.pub.phase === 'PLAY_CARD' && engine.pub.playersPublic[engine.pub.currentPlayerIdx].isCpu) scheduleHostCpuTurn();
+      }
+    });
+  }
+
+  activeUnsubscribes.push(onValue(ref(fbDb, 'rooms/' + roomCode + '/public'), (snap) => {
+    if (!snap.exists()) return;
+    const pubData = snap.val();
+    viewState.pub = pubData;
+    if (viewState.selectedHandCardId && viewState.priv?.hand && !viewState.priv.hand.some(c => c.id === viewState.selectedHandCardId)) {
+      viewState.selectedHandCardId = null;
+    }
+    if (uiMode === 'GAME') renderGameBoard();
+    if (viewState.isHost && engine.active) processHostIncomingSync(pubData);
+  }));
+
+  activeUnsubscribes.push(onValue(ref(fbDb, 'rooms/' + roomCode + '/private/' + myUid), (snap) => {
+    viewState.priv = snap.exists() ? snap.val() : { hand: [] };
+    if (uiMode === 'GAME' && viewState.pub) renderGameBoard();
+  }));
+}
+
+function renderOnlineLobby() {
+  const meta = onlineLobbyMeta, list = meta.playerList || [];
+  const inviteUrl = window.location.origin + window.location.pathname + '?room=' + viewState.roomCode;
+  let slotsHtml = '';
+  for (let i = 0; i < meta.maxPlayers; i++) {
+    const p = list[i];
+    slotsHtml += p
+      ? '<div class="lobby-slot"><span>' + (p.uid === meta.hostUid ? '👑 ' : '👤 ') + escapeHtml(p.name) + (p.uid === myUid ? ' <span class="badge badge-turn">あなた</span>' : '') + '</span><span style="font-size:0.76rem; color:var(--safe);">準備完了</span></div>'
+      : '<div class="lobby-slot empty"><span>⌛ 参加者を待っています...</span><span style="font-size:0.75rem;">空席</span></div>';
+  }
+
+  const canFull = list.length === meta.maxPlayers;
+  const hostControls = viewState.isHost
+    ? '<div class="form-group" style="margin-top:12px;"><label class="form-label">プレイ人数設定</label><div class="option-grid">'
+      + [2,3,4].map(n => '<button class="option-btn ' + (meta.maxPlayers===n?'active':'') + '" onclick="updateRoomSettings(\'maxPlayers\',' + n + ')">' + n + '人</button>').join('')
+      + '</div></div><div class="form-group"><label class="form-label">【6】貴族のルール</label><div class="option-grid">'
+      + '<button class="option-btn ' + (meta.nobleRule==='std'?'active':'') + '" onclick="updateRoomSettings(\'nobleRule\',\'std\')">標準（すべて決闘）</button>'
+      + '<button class="option-btn ' + (meta.nobleRule==='new'?'active':'') + '" onclick="updateRoomSettings(\'nobleRule\',\'new\')">新ルール（1枚目：対面）</button></div></div>'
+      + '<div style="display:flex; flex-direction:column; gap:8px; margin-top:10px;">'
+      + (canFull
+        ? '<button class="btn btn-primary" style="padding:13px; font-size:1.05rem;" onclick="startOnlineGame(false)">⚔ 対戦を開始する（' + list.length + '人）</button>'
+        : '<button class="btn btn-primary" style="padding:12px;" onclick="startOnlineGame(true)">🤖 不足枠（' + (meta.maxPlayers - list.length) + '枠）をCPUで埋めて開始</button><div style="font-size:0.76rem; color:var(--text-muted);">※友達が全員揃うと通常開始ボタンが出ます</div>')
+      + '</div>'
+    : '<div style="padding:14px; background:rgba(255,255,255,0.04); border-radius:8px; color:var(--gold-light); font-size:0.9rem;">👑 ホストが開始するのを待っています...<br><span style="font-size:0.76rem; color:var(--text-muted);">設定：' + meta.maxPlayers + '人対戦 / 貴族(' + (meta.nobleRule==='new'?'1枚目対面':'標準') + ')</span></div>';
+
+  document.getElementById('appRoot').innerHTML = '<div class="setup-screen"><div style="font-size:0.8rem; color:var(--text-muted);">オンライン待機ロビー</div>'
+    + '<div class="room-code-display">' + viewState.roomCode + '</div>'
+    + '<div style="display:flex; gap:8px; justify-content:center; margin-bottom:14px; flex-wrap:wrap;">'
+    + '<button class="btn" onclick="copyText(\'' + viewState.roomCode + '\', this)">📋 4桁番号をコピー</button>'
+    + '<button class="btn" onclick="copyText(\'' + inviteUrl + '\', this)">🔗 招待URLをコピー</button></div>'
+    + '<div class="lobby-players">' + slotsHtml + '</div>' + hostControls
+    + '<button class="btn" style="margin-top:16px; width:100%;" onclick="leaveRoom(false)">部屋から退出する</button></div>';
+}
+
+async function updateRoomSettings(k, v) {
+  if (!viewState.isHost || !viewState.roomCode) return;
+  if (k === 'maxPlayers' && (onlineLobbyMeta.playerList || []).length > v) { alert('現在の参加人数より少なくはできません。'); return; }
+  await update(ref(fbDb, 'rooms/' + viewState.roomCode + '/meta'), { [k]: v });
+}
+
+async function leaveRoom(silent) {
+  if (!silent && !confirm('部屋から退出しますか？')) return;
+  const code = viewState.roomCode;
+  localStorage.removeItem('xeno_active_room');
+  unsubscribeFirebase(); clearEngineTimers(); engine.active = false;
+  if (code && viewState.isHost && onlineLobbyMeta?.status === 'LOBBY') {
+    try { await set(ref(fbDb, 'rooms/' + code), null); } catch (e) {}
+  }
+  viewState.isOnline = false; viewState.roomCode = null; viewState.pub = null; viewState.priv = null;
+  closeModal(); renderSetup();
 }
 
 function confirmReset() {
-  if (state.phase === 'GAME_OVER' || confirm('現在のゲームを終了して設定画面に戻りますか？')) {
-    state.gameId++;
-    closeModal();
-    renderSetup();
+  if (viewState.isOnline) leaveRoom(false);
+  else if (viewState.pub?.phase === 'GAME_OVER' || confirm('現在のゲームを終了してロビー画面に戻りますか？')) {
+    clearEngineTimers(); engine.active = false; closeModal(); renderSetup();
   }
 }
 
-function startNewGame() {
-  state.gameId++;
-  closeModal();
-
-  // デッキ生成（全18枚）
-  const deck = [];
-  let uid = 1;
-  for (let rank = 1; rank <= 10; rank++) {
-    for (let i = 0; i < CARDS_DATA[rank].count; i++) {
-      deck.push({ id: uid++, rank });
-    }
-  }
-  shuffle(deck);
-
-  // プレイヤー初期化
-  const players = [];
+function startOfflineGame(mode) {
+  const playersMeta = [];
   for (let i = 0; i < settings.playerCount; i++) {
-    const isHuman = settings.mode === 'pass' ? true : (i === 0);
-    const name = settings.mode === 'pass'
-      ? `プレイヤー ${i + 1}`
-      : (i === 0 ? 'あなた' : `CPU ${i}`);
-    players.push({
-      id: i,
-      name,
-      isHuman,
-      hand: [deck.pop()],
-      discards: [],
-      alive: true,
-      protected: false,
-      sageActive: false,
-      knownCards: {} // CPU用の記憶：{ targetId: rank }
-    });
+    const isCpu = (mode === 'cpu' && i > 0);
+    playersMeta.push({ uid: 'local_' + i, name: mode === 'pass' ? 'プレイヤー ' + (i + 1) : (i === 0 ? 'あなた' : 'CPU ' + i), isCpu });
   }
-
-  // 転生札を1枚除外
-  const reincarnationCard = deck.pop();
-
-  state.deck = deck;
-  state.reincarnationCard = reincarnationCard;
-  state.players = players;
-  state.currentPlayerIdx = 0;
-  state.selectedCard = null;
-  state.selectedTargetIdx = null;
-  state.logs = [];
-  state.winnerInfo = null;
-  state.hoverInfoText = 'カードにカーソルを合わせる（または捨て札をタップ）すると効果を確認できます。';
-
-  addLog(`ゲーム開始！（${settings.playerCount}人プレイ / 山札残り${deck.length}枚 / 転生札1枚セット）`, 'reborn');
-
+  viewState.isOnline = false; viewState.mode = mode; viewState.isHost = true;
+  viewState.myPlayerId = 0; viewState.selectedHandCardId = null; uiMode = 'GAME';
   document.getElementById('btnShowLogs').style.display = 'inline-flex';
   document.getElementById('btnBackSetup').style.display = 'inline-flex';
-
-  beginTurnFlow();
+  initializeEngineMatch(playersMeta, settings.nobleRule, settings.cpuLevel);
 }
 
-// ==========================================
-// 6. ターン進行・ドローフェーズ
-// ==========================================
-function beginTurnFlow() {
-  const activePlayers = state.players.filter(p => p.alive);
-  if (activePlayers.length <= 1) {
-    finishGame(activePlayers.length === 1
-      ? `最後まで生き残った ${activePlayers[0].name} の勝利！`
-      : '全員が脱落したため、引き分け（DRAW）となりました。');
-    return;
+async function startOnlineGame(fillCpu) {
+  if (!viewState.isHost || !onlineLobbyMeta) return;
+  const meta = onlineLobbyMeta, list = [...(meta.playerList || [])];
+  if (fillCpu) {
+    let n = 1;
+    while (list.length < meta.maxPlayers) { list.push({ uid: 'cpu_' + n, name: 'CPU ' + n, isCpu: true }); n++; }
   }
-
-  if (state.deck.length === 0) {
-    finishGame('山札がなくなったため、生き残ったプレイヤーで手札を公開し勝敗を決定します！');
-    return;
-  }
-
-  const player = state.players[state.currentPlayerIdx];
-  // 自分の番が来たので乙女の守護解除
-  if (player.protected) {
-    player.protected = false;
-  }
-
-  if (settings.mode === 'pass' && player.isHuman) {
-    state.phase = 'PASS_SCREEN';
-    renderGameBoard();
-  } else {
-    executeDrawPhase();
-  }
+  settings.nobleRule = meta.nobleRule || 'std'; settings.cpuLevel = meta.cpuLevel || 'hard';
+  await update(ref(fbDb, 'rooms/' + viewState.roomCode + '/meta'), { status: 'PLAYING', playerList: list });
+  initializeEngineMatch(list, settings.nobleRule, settings.cpuLevel);
 }
 
-function proceedFromPassScreen() {
-  executeDrawPhase();
+async function playAgainOnline() {
+  if (!viewState.isHost || !onlineLobbyMeta) return;
+  closeModal();
+  initializeEngineMatch(onlineLobbyMeta.playerList || [], onlineLobbyMeta.nobleRule || 'std', onlineLobbyMeta.cpuLevel || 'hard');
 }
 
-function executeDrawPhase() {
-  const player = state.players[state.currentPlayerIdx];
+function initializeEngineMatch(playersMeta, nobleRule, cpuLevel) {
+  clearEngineTimers(); engine.active = true; engine.sessionId++; engine.lastProcessedReqId = null;
+  settings.nobleRule = nobleRule; settings.cpuLevel = cpuLevel;
 
-  // 賢者効果のチェック
-  if (player.sageActive) {
-    player.sageActive = false;
-    const drawCount = Math.min(3, state.deck.length);
-    const drawnCards = [];
-    for (let i = 0; i < drawCount; i++) {
-      drawnCards.push(state.deck.pop());
-    }
+  const deck = []; let uidC = 1;
+  for (let r = 1; r <= 10; r++) for (let i = 0; i < CARDS_DATA[r].count; i++) deck.push({ id: uidC++, rank: r });
+  shuffle(deck);
 
-    if (player.isHuman) {
-      state.phase = 'MODAL_WAIT';
-      renderGameBoard();
-      showSageChoiceModal(player, drawnCards);
-      return;
-    } else {
-      // CPUの賢者選択
-      const chosenIdx = chooseBestSageCard(player, drawnCards);
-      const chosen = drawnCards.splice(chosenIdx, 1)[0];
-      player.hand.push(chosen);
-      drawnCards.forEach(c => state.deck.push(c));
-      shuffle(state.deck);
-      addLog(`${player.name} は【7】賢者の効果で山札から${drawCount}枚見て1枚を選択した。`);
-    }
-  } else {
-    // 通常ドロー
-    player.hand.push(state.deck.pop());
-  }
+  const hands = {}, cpuMemories = {};
+  const playersPublic = playersMeta.map((pm, idx) => {
+    hands[idx] = [deck.pop()];
+    if (pm.isCpu) cpuMemories[idx] = {};
+    return { id: idx, uid: pm.uid, name: pm.name, isCpu: !!pm.isCpu, alive: true, protected: false, sageActive: false, handCount: 1, discards: [] };
+  });
+  const reincarnationCard = deck.pop();
 
-  state.phase = 'PLAY_CARD';
-  renderGameBoard();
-
-  if (!player.isHuman) {
-    const gid = state.gameId;
-    setTimeout(() => {
-      if (state.gameId !== gid) return;
-      executeCpuTurn();
-    }, 850);
-  }
-}
-
-function showSageChoiceModal(player, drawnCards) {
-  const container = document.getElementById('modalContainer');
-  container.innerHTML = `
-    <div class="modal-backdrop">
-      <div class="modal-box">
-        <div class="modal-title">【7】賢者：選択 の発動</div>
-        <div class="modal-desc">
-          山札から引いた ${drawnCards.length} 枚のうち、手札に加えるカードを1枚選んでください。<br>
-          （選ばれなかったカードは山札に戻りシャッフルされます）
-        </div>
-        <div class="modal-cards-row">
-          ${drawnCards.map((c, idx) => createCardHTML(c, 'card-size-lg', {
-            clickable: true,
-            onClickAttr: `onclick="window._onSageSelect(${idx})"`
-          })).join('')}
-        </div>
-        <div style="font-size:0.8rem; color:var(--text-muted);">
-          現在の手札：${cardLabel(player.hand[0].rank)}
-        </div>
-      </div>
-    </div>
-  `;
-
-  window._onSageSelect = (idx) => {
-    const chosen = drawnCards.splice(idx, 1)[0];
-    player.hand.push(chosen);
-    drawnCards.forEach(c => state.deck.push(c));
-    shuffle(state.deck);
-    addLog(`${player.name} は【7】賢者の効果で${drawnCards.length + 1}枚から1枚を選択し、残りを山札に戻した。`);
-    closeModal();
-    state.phase = 'PLAY_CARD';
-    renderGameBoard();
+  engine.secret = { deck, reincarnationCard, hands, sageChoices: null, cpuMemories, privateModals: {}, pendingContext: null, afterAckAction: null };
+  engine.pub = {
+    gameSeq: Date.now(), phase: 'PLAY_CARD', deckCount: deck.length, reincarnationAvailable: true,
+    currentPlayerIdx: 0, selectedCardRank: null, selectedTargetIdx: null, publicRevealCards: null,
+    playersPublic, logs: [], requiredAckIds: [], ackedIds: {}, winnerInfo: null, actionRequest: null
   };
+  pushLog('ゲーム開始！（' + playersPublic.length + '人対戦 / 山札' + deck.length + '枚 / 転生札1枚セット）', 'reborn');
+  beginTurnInEngine();
 }
 
-// ==========================================
-// 7. カード使用と効果処理
-// ==========================================
-function onHumanCardClick(cardId) {
-  if (state.phase !== 'PLAY_CARD') return;
-  const player = state.players[state.currentPlayerIdx];
-  if (!player.isHuman) return;
-
-  const cardIdx = player.hand.findIndex(c => c.id === cardId);
-  if (cardIdx === -1) return;
-  const card = player.hand[cardIdx];
-
-  if (card.rank === 10) {
-    alert('【10】英雄は自分から場に出すことはできません。もう一方のカードを使用してください。');
-    return;
-  }
-
-  playCard(player, card);
+function pushLog(text, type) {
+  engine.pub.logs.unshift({ text, type: type || 'normal' });
+  if (engine.pub.logs.length > 40) engine.pub.logs.length = 40;
 }
 
-function playCard(player, card) {
-  // 既に場に出ている枚数チェック（捨てる前にカウント）
-  const boyCountBefore = getFieldCardCount(1);
-  const nobleCountBefore = getFieldCardCount(6);
-
-  // 手札から捨て札へ移動
-  const idx = player.hand.findIndex(c => c.id === card.id);
-  player.hand.splice(idx, 1);
-  player.discards.push(card);
-  state.selectedCard = card;
-
-  // 全CPUの記憶更新：このプレイヤーが出したカードを記憶から除外（変わっている可能性があるため）
-  updateMemoryOnCardPlayed(player.id, card.rank);
-
-  // 効果なしのシンプルカードまたは山札0枚終了判定
-  if (card.rank === 4) {
-    player.protected = true;
-    addLog(`${player.name} が ${cardLabel(4)} を使用。次の手番まで他プレイヤーの効果を受けない。`);
-    endTurn();
-    return;
-  }
-
-  if (card.rank === 7) {
-    player.sageActive = true;
-    addLog(`${player.name} が ${cardLabel(7)} を使用。次の手番で3枚から1枚を選択できる。`);
-    endTurn();
-    return;
-  }
-
-  if (card.rank === 1 && boyCountBefore === 0) {
-    addLog(`${player.name} が1枚目の ${cardLabel(1)} を使用。（効果は発動しない）`);
-    endTurn();
-    return;
-  }
-
-  // 山札0枚の状態で「少年2枚目」「死神」「皇帝」を使用した場合の即終了ルール
-  if (state.deck.length === 0 && (card.rank === 1 || card.rank === 5 || card.rank === 9)) {
-    addLog(`${player.name} が ${cardLabel(card.rank)} を使用したが、山札が0枚のため効果を発動せずゲーム終了！`, 'important');
-    finishGame('山札が0枚の時に山札を引くカードが使用されたため、即座にゲーム終了となりました。');
-    return;
-  }
-
-  // ターゲット指定が必要なカード（1(2枚目), 2, 3, 5, 6, 8, 9）
-  const context = { boyCountBefore, nobleCountBefore };
-  if (player.isHuman) {
-    state.phase = 'SELECT_TARGET';
-    state.pendingContext = context;
-    renderGameBoard();
-  } else {
-    const target = chooseCpuTarget(player, card, context);
-    resolveCardTarget(player, card, target, context);
-  }
-}
-
-function onSelectTargetClick(targetPlayerId) {
-  if (state.phase !== 'SELECT_TARGET') return;
-  const player = state.players[state.currentPlayerIdx];
-  const target = state.players[targetPlayerId];
-  if (!target || !target.alive || target.id === player.id) return;
-
-  resolveCardTarget(player, state.selectedCard, target, state.pendingContext);
-}
-
-function resolveCardTarget(actor, card, target, context) {
-  // 乙女の守護チェック
-  if (target.protected) {
-    addLog(`${actor.name} が ${target.name} に ${cardLabel(card.rank)} を使用したが、${target.name} は【4】乙女の守護により無効化した！`);
-    if (actor.isHuman) {
-      showInfoModal('効果無効（守護）', `${target.name} は【4】乙女の効果で守られているため、${cardLabel(card.rank)} の効果は発動しませんでした。`, () => endTurn());
-    } else {
-      endTurn();
-    }
-    return;
-  }
-
-  switch (card.rank) {
-    case 2: // 兵士：捜査
-      handleSoldierEffect(actor, target);
-      break;
-    case 3: // 占師：透視
-      handleDivinerEffect(actor, target);
-      break;
-    case 5: // 死神：疫病
-      handleReaperEffect(actor, target);
-      break;
-    case 6: // 貴族：決闘 / 対面
-      handleNobleEffect(actor, target, context.nobleCountBefore);
-      break;
-    case 8: // 精霊：交換
-      handleSpiritEffect(actor, target);
-      break;
-    case 1: // 少年（2枚目）：革命
-    case 9: // 皇帝：公開処刑
-      handleExecutionEffect(actor, target, card.rank === 9);
-      break;
-  }
-}
-
-// --- 【2】兵士：捜査 ---
-function handleSoldierEffect(actor, target) {
-  if (actor.isHuman) {
-    state.phase = 'MODAL_WAIT';
-    renderGameBoard();
-    const container = document.getElementById('modalContainer');
-    let btns = '';
-    for (let r = 1; r <= 10; r++) {
-      const c = CARDS_DATA[r];
-      btns += `
-        <button class="guess-btn" onclick="window._onSoldierGuess(${r})">
-          <span class="guess-num">${r}</span>
-          <span>${c.name}（${c.sub}）</span>
-        </button>
-      `;
-    }
-    container.innerHTML = `
-      <div class="modal-backdrop">
-        <div class="modal-box">
-          <div class="modal-title">【2】兵士：捜査</div>
-          <div class="modal-desc">${target.name} が持っていると思うカードを1つ宣言してください。</div>
-          <div class="guess-grid">${btns}</div>
-        </div>
-      </div>
-    `;
-    window._onSoldierGuess = (guessRank) => {
-      closeModal();
-      executeSoldierGuess(actor, target, guessRank);
+async function commitEngineState() {
+  if (!engine.active) return;
+  if (!viewState.isOnline) {
+    const vIdx = viewState.mode === 'pass' ? engine.pub.currentPlayerIdx : 0;
+    viewState.myPlayerId = vIdx;
+    viewState.pub = JSON.parse(JSON.stringify(engine.pub));
+    viewState.priv = {
+      hand: JSON.parse(JSON.stringify(engine.secret.hands[vIdx] || [])),
+      sageChoices: engine.secret.sageChoices ? JSON.parse(JSON.stringify(engine.secret.sageChoices)) : null,
+      secretModal: engine.secret.privateModals[vIdx] || null
     };
-  } else {
-    const guessRank = chooseCpuSoldierGuess(actor, target);
-    executeSoldierGuess(actor, target, guessRank);
-  }
-}
-
-function executeSoldierGuess(actor, target, guessRank) {
-  const actual = target.hand[0];
-  if (actual.rank === guessRank) {
-    if (actual.rank === 10) {
-      addLog(`${actor.name} が【2】兵士で ${target.name} の ${cardLabel(10)} を言い当てた！`, 'reborn');
-      triggerReincarnation(target, `${actor.name} に【10】英雄を当てられたため、`, () => endTurn());
-    } else {
-      addLog(`${actor.name} が【2】兵士で ${target.name} の ${cardLabel(guessRank)} を言い当てた！ ${target.name} は脱落！`, 'important');
-      eliminatePlayer(target, `${actor.name} の【2】兵士に手札を当てられた`, () => endTurn());
-    }
-  } else {
-    addLog(`${actor.name} が【2】兵士で ${target.name} に「${CARDS_DATA[guessRank].name}(${guessRank})」を宣言したが外れた。`);
-    if (actor.isHuman) {
-      showInfoModal('捜査結果', `${target.name} の手札は ${cardLabel(guessRank)} ではありませんでした。`, () => endTurn());
-    } else {
-      endTurn();
-    }
-  }
-}
-
-// --- 【3】占師：透視 ---
-function handleDivinerEffect(actor, target) {
-  const targetCard = target.hand[0];
-  addLog(`${actor.name} が【3】占師で ${target.name} の手札を透視した。`);
-
-  if (!actor.isHuman) {
-    actor.knownCards[target.id] = targetCard.rank;
-    endTurn();
-  } else {
-    state.phase = 'MODAL_WAIT';
-    renderGameBoard();
-    const container = document.getElementById('modalContainer');
-    container.innerHTML = `
-      <div class="modal-backdrop">
-        <div class="modal-box">
-          <div class="modal-title">【3】占師：透視</div>
-          <div class="modal-desc">${target.name} の現在の手札（他のプレイヤーには非公開）</div>
-          <div class="modal-cards-row">
-            ${createCardHTML(targetCard, 'card-size-lg')}
-          </div>
-          <div class="modal-desc" style="font-size:0.84rem; color:var(--gold-light);">
-            ${cardLabel(targetCard.rank)}
-          </div>
-          <button class="btn btn-primary" onclick="closeModal(); endTurn();">確認してターン終了</button>
-        </div>
-      </div>
-    `;
-  }
-}
-
-// --- 【5】死神：疫病 ---
-function handleReaperEffect(actor, target) {
-  target.hand.push(state.deck.pop());
-  // どちらが元の手札か分からないようにシャッフル
-  shuffle(target.hand);
-
-  if (actor.isHuman) {
-    state.phase = 'MODAL_WAIT';
-    renderGameBoard();
-    const container = document.getElementById('modalContainer');
-    container.innerHTML = `
-      <div class="modal-backdrop">
-        <div class="modal-box">
-          <div class="modal-title">【5】死神：疫病</div>
-          <div class="modal-desc">
-            ${target.name} は山札から1枚引き、手札をシャッフルしました。<br>
-            捨てさせるカードを裏向きのまま1枚選んでください。
-          </div>
-          <div class="modal-cards-row">
-            ${target.hand.map((c, idx) => createCardHTML(c, 'card-size-lg', {
-              faceDown: true,
-              clickable: true,
-              onClickAttr: `onclick="window._onReaperPick(${idx})"`
-            })).join('')}
-          </div>
-        </div>
-      </div>
-    `;
-    window._onReaperPick = (idx) => {
-      closeModal();
-      finalizeReaper(actor, target, idx);
-    };
-  } else {
-    const pickIdx = Math.floor(Math.random() * 2);
-    finalizeReaper(actor, target, pickIdx);
-  }
-}
-
-function finalizeReaper(actor, target, pickIdx) {
-  const discarded = target.hand.splice(pickIdx, 1)[0];
-  target.discards.push(discarded);
-  clearPlayerMemory(target.id);
-
-  if (discarded.rank === 10) {
-    addLog(`${actor.name} の【5】死神により、${target.name} の ${cardLabel(10)} が捨てられた！`, 'reborn');
-    triggerReincarnation(target, `${actor.name} の【5】死神で【10】英雄が捨てられたため、`, () => endTurn());
-  } else {
-    addLog(`${actor.name} の【5】死神により、${target.name} は ${cardLabel(discarded.rank)} を捨てた。`);
-    if (actor.isHuman || target.isHuman) {
-      showInfoModal('疫病の結果', `${target.name} から捨てられたカードは ${cardLabel(discarded.rank)} でした。`, () => endTurn());
-    } else {
-      endTurn();
-    }
-  }
-}
-
-// --- 【6】貴族：決闘 / 対面 ---
-function handleNobleEffect(actor, target, nobleCountBefore) {
-  const isFaceToFace = (settings.nobleRule === 'new' && nobleCountBefore === 0);
-  const myCard = actor.hand[0];
-  const oppCard = target.hand[0];
-
-  // CPU同士の記憶更新
-  if (!actor.isHuman) actor.knownCards[target.id] = oppCard.rank;
-  if (!target.isHuman) target.knownCards[actor.id] = myCard.rank;
-
-  if (isFaceToFace) {
-    addLog(`${actor.name} が【6】貴族（1枚目：対面）を使用し、${target.name} とお互いに手札を見せ合った。`);
-    if (actor.isHuman || target.isHuman) {
-      const showBoth = settings.mode === 'cpu' || confirmPassSecret(`${actor.name} と ${target.name} だけで画面を確認してください。`);
-      if (showBoth) {
-        showDuelModal('【6】貴族：対面（見せ合い）', actor, myCard, target, oppCard, '両者の手札を確認しました（1枚目のため決闘は起きません）。', () => endTurn());
-      } else {
-        endTurn();
-      }
-    } else {
-      endTurn();
-    }
-    return;
+    renderGameBoard(); return;
   }
 
-  // 決闘ロジック
-  let resultMsg = '';
-  let actionFn = null;
-
-  if (myCard.rank > oppCard.rank) {
-    resultMsg = `${actor.name}（${myCard.rank}）の勝利！ ${target.name}（${oppCard.rank}）は脱落！`;
-    actionFn = () => {
-      addLog(`${actor.name} と ${target.name} が【6】貴族で対決し、${target.name} が脱落した！`, 'important');
-      eliminatePlayer(target, '【6】貴族の決闘で敗北した', () => endTurn());
-    };
-  } else if (myCard.rank < oppCard.rank) {
-    resultMsg = `${target.name}（${oppCard.rank}）の勝利！ ${actor.name}（${myCard.rank}）は脱落！`;
-    actionFn = () => {
-      addLog(`${actor.name} と ${target.name} が【6】貴族で対決し、${actor.name} が脱落した！`, 'important');
-      eliminatePlayer(actor, '【6】貴族の決闘で敗北した', () => endTurn());
-    };
-  } else {
-    resultMsg = `両者とも同じ強さ（${myCard.rank}）！ 相打ちにより両者脱落！`;
-    actionFn = () => {
-      addLog(`${actor.name} と ${target.name} が【6】貴族で対決し、同数字のため相打ちで両者脱落！`, 'important');
-      eliminateTwoPlayers(actor, target, () => endTurn());
-    };
-  }
-
-  if (actor.isHuman || target.isHuman) {
-    showDuelModal('【6】貴族：決闘', actor, myCard, target, oppCard, resultMsg, actionFn);
-  } else {
-    actionFn();
-  }
-}
-
-function confirmPassSecret(msg) {
-  return true;
-}
-
-function showDuelModal(title, p1, c1, p2, c2, resultMsg, onDone) {
-  state.phase = 'MODAL_WAIT';
-  renderGameBoard();
-  const container = document.getElementById('modalContainer');
-  container.innerHTML = `
-    <div class="modal-backdrop">
-      <div class="modal-box">
-        <div class="modal-title">${title}</div>
-        <div class="modal-desc" style="font-size:0.82rem; color:var(--text-muted);">
-          ※この決闘は当事者間のみ非公開で行われます（敗北者の手札は脱落時に公開されます）
-        </div>
-        <div class="modal-cards-row" style="align-items:center;">
-          <div style="display:flex; flex-direction:column; align-items:center; gap:6px;">
-            <div style="font-weight:700; color:var(--gold-light);">${p1.name}</div>
-            ${createCardHTML(c1, 'card-size-lg')}
-          </div>
-          <div style="font-family:'Cinzel',serif; font-size:1.5rem; color:var(--gold); font-weight:800;">VS</div>
-          <div style="display:flex; flex-direction:column; align-items:center; gap:6px;">
-            <div style="font-weight:700; color:var(--gold-light);">${p2.name}</div>
-            ${createCardHTML(c2, 'card-size-lg')}
-          </div>
-        </div>
-        <div class="modal-desc" style="font-weight:700; color:#fff;">${resultMsg}</div>
-        <button class="btn btn-primary" onclick="window._onDuelDone()">次へ進む</button>
-      </div>
-    </div>
-  `;
-  window._onDuelDone = () => {
-    closeModal();
-    onDone();
-  };
-}
-
-// --- 【8】精霊：交換 ---
-function handleSpiritEffect(actor, target) {
-  const actorCard = actor.hand[0];
-  const targetCard = target.hand[0];
-
-  actor.hand[0] = targetCard;
-  target.hand[0] = actorCard;
-
-  // CPU記憶更新：お互いが相手の新しいカードを知っている状態になる
-  clearPlayerMemory(actor.id);
-  clearPlayerMemory(target.id);
-  if (!actor.isHuman) actor.knownCards[target.id] = actorCard.rank;
-  if (!target.isHuman) target.knownCards[actor.id] = targetCard.rank;
-
-  addLog(`${actor.name} が【8】精霊を使用し、${target.name} と手札を交換した！`);
-
-  if (actor.isHuman || target.isHuman) {
-    const msg = actor.isHuman
-      ? `${target.name} と手札を交換しました！あなたの新しい手札は ${cardLabel(targetCard.rank)} です。`
-      : `${actor.name} の【8】精霊により、手札が交換されました！あなたの新しい手札は ${cardLabel(actorCard.rank)} です。`;
-    showInfoModal('【8】精霊：交換', msg, () => endTurn());
-  } else {
-    endTurn();
-  }
-}
-
-// --- 【9】皇帝 / 【1】少年2枚目：公開処刑 ---
-function handleExecutionEffect(actor, target, isEmperor) {
-  target.hand.push(state.deck.pop());
-  const title = isEmperor ? '【9】皇帝：公開処刑' : '【1】少年（2枚目）：公開処刑';
-  addLog(`${actor.name} が ${title} を ${target.name} に使用！ ${target.name} の手札が公開された（${cardLabel(target.hand[0].rank)} / ${cardLabel(target.hand[1].rank)}）。`);
-
-  if (actor.isHuman) {
-    state.phase = 'MODAL_WAIT';
-    renderGameBoard();
-    const container = document.getElementById('modalContainer');
-    container.innerHTML = `
-      <div class="modal-backdrop">
-        <div class="modal-box">
-          <div class="modal-title">${title}</div>
-          <div class="modal-desc">
-            ${target.name} の手札が全プレイヤーに公開されました。<br>
-            捨てさせるカードを1枚選択してください。
-          </div>
-          <div class="modal-cards-row">
-            ${target.hand.map((c, idx) => createCardHTML(c, 'card-size-lg', {
-              clickable: true,
-              onClickAttr: `onclick="window._onExecPick(${idx})"`
-            })).join('')}
-          </div>
-        </div>
-      </div>
-    `;
-    window._onExecPick = (idx) => {
-      closeModal();
-      finalizeExecution(actor, target, idx, isEmperor);
-    };
-  } else {
-    // CPUの選択：皇帝で英雄があるなら必ず英雄。基本は強い方のカードを捨てる
-    let pickIdx = target.hand[0].rank >= target.hand[1].rank ? 0 : 1;
-    // もし少年2枚目の時、相手が英雄(10)＋強いカード(9等)を持っていて…という場合も大きい10を捨てさせて転生させるか9を落とすか。基本10を落とす。
-    finalizeExecution(actor, target, pickIdx, isEmperor);
-  }
-}
-
-function finalizeExecution(actor, target, pickIdx, isEmperor) {
-  const discarded = target.hand.splice(pickIdx, 1)[0];
-  target.discards.push(discarded);
-
-  // 残ったカードも公開状態だったので全CPUが知る
-  const remaining = target.hand[0];
-  state.players.forEach(p => {
-    if (!p.isHuman && p.id !== target.id && p.alive) {
-      p.knownCards[target.id] = remaining.rank;
+  const rc = viewState.roomCode, updates = {};
+  updates['rooms/' + rc + '/public'] = engine.pub;
+  engine.pub.playersPublic.forEach((p, idx) => {
+    if (!p.isCpu) {
+      const priv = {
+        hand: engine.secret.hands[idx] || [],
+        sageChoices: (idx === engine.pub.currentPlayerIdx && engine.pub.phase === 'SAGE_CHOICE') ? (engine.secret.sageChoices || []) : null,
+        secretModal: engine.secret.privateModals[idx] || null
+      };
+      if (p.uid === myUid) priv.hostSecret = engine.secret;
+      updates['rooms/' + rc + '/private/' + p.uid] = priv;
     }
   });
+  try { await update(ref(fbDb), updates); } catch (e) { console.error(e); }
+}
+
+function processHostIncomingSync(pubData) {
+  if (!engine.active) return;
+  const req = pubData.actionRequest;
+  if (req && req.reqId && req.reqId !== engine.lastProcessedReqId) {
+    engine.lastProcessedReqId = req.reqId;
+    engine.pub.actionRequest = null;
+    const actorIdx = engine.pub.playersPublic.findIndex(p => p.uid === req.uid);
+    if (actorIdx === engine.pub.currentPlayerIdx) { dispatchPlayerAction(actorIdx, req.type, req.payload); return; }
+  }
+  if (engine.pub.phase === 'WAIT_ACK' && pubData.ackedIds) {
+    engine.pub.ackedIds = { ...pubData.ackedIds };
+    const reqIds = engine.pub.requiredAckIds || [];
+    if (reqIds.length > 0 && reqIds.every(pid => !!engine.pub.ackedIds[pid])) executeAfterAck();
+  }
+}
+
+function beginTurnInEngine() {
+  const pub = engine.pub, sec = engine.secret, alive = pub.playersPublic.filter(p => p.alive);
+  if (alive.length === 0) { finishEngineGame('全てのプレイヤーが脱落したため、引き分け（DRAW）となりました。'); return; }
+  if (alive.length === 1) { finishEngineGame('最後まで生き残った ' + alive[0].name + ' の勝利です！'); return; }
+  if (sec.deck.length === 0) { finishEngineGame('山札がなくなったためゲーム終了！生き残ったプレイヤーの手札を比較します。'); return; }
+
+  const cur = pub.playersPublic[pub.currentPlayerIdx];
+  cur.protected = false; pub.selectedCardRank = null; pub.selectedTargetIdx = null; pub.publicRevealCards = null;
+  sec.privateModals = {}; pub.requiredAckIds = []; pub.ackedIds = {};
+
+  if (viewState.mode === 'pass' && !viewState.isOnline) {
+    viewState.localPassWait = true; pub.phase = 'PASS_WAIT'; commitEngineState(); return;
+  }
+  executeEngineDraw();
+}
+
+function proceedPassScreen() { if (!viewState.localPassWait) return; viewState.localPassWait = false; executeEngineDraw(); }
+
+function executeEngineDraw() {
+  const pub = engine.pub, sec = engine.secret, curIdx = pub.currentPlayerIdx, cur = pub.playersPublic[curIdx];
+  if (cur.sageActive) {
+    cur.sageActive = false;
+    const drawCount = Math.min(3, sec.deck.length), drawn = [];
+    for (let i = 0; i < drawCount; i++) drawn.push(sec.deck.pop());
+    pub.deckCount = sec.deck.length;
+    if (!cur.isCpu) {
+      sec.sageChoices = drawn; pub.phase = 'SAGE_CHOICE';
+      pushLog(cur.name + ' のターン：【7】賢者で山札を' + drawCount + '枚確認中...');
+      commitEngineState(); return;
+    } else {
+      const best = chooseBestSageCard(curIdx, drawn);
+      sec.hands[curIdx].push(drawn.splice(best, 1)[0]);
+      drawn.forEach(c => sec.deck.push(c)); shuffle(sec.deck);
+      pub.deckCount = sec.deck.length; cur.handCount = sec.hands[curIdx].length;
+      pushLog(cur.name + ' のターン：【7】賢者で' + drawCount + '枚から1枚選択（山札残り' + pub.deckCount + '枚）');
+    }
+  } else {
+    sec.hands[curIdx].push(sec.deck.pop());
+    pub.deckCount = sec.deck.length; cur.handCount = sec.hands[curIdx].length;
+    pushLog(cur.name + ' のターン：山札から1枚引いた（山札残り' + pub.deckCount + '枚）');
+  }
+  pub.phase = 'PLAY_CARD'; commitEngineState();
+  if (cur.isCpu) scheduleHostCpuTurn();
+}
+
+function scheduleHostCpuTurn() {
+  clearEngineTimers();
+  const sid = engine.sessionId;
+  engine.cpuTimer = setTimeout(() => { if (engine.active && engine.sessionId === sid) runCpuDecision(); }, 900);
+}
+
+function dispatchPlayerAction(actorIdx, type, payload) {
+  if (!engine.active) return;
+  const pub = engine.pub, sec = engine.secret;
+  if (type === 'SAGE_SELECT' && pub.phase === 'SAGE_CHOICE') {
+    const drawn = sec.sageChoices;
+    if (!drawn || payload < 0 || payload >= drawn.length) return;
+    sec.hands[actorIdx].push(drawn.splice(payload, 1)[0]);
+    drawn.forEach(c => sec.deck.push(c)); shuffle(sec.deck); sec.sageChoices = null;
+    pub.deckCount = sec.deck.length; pub.playersPublic[actorIdx].handCount = sec.hands[actorIdx].length;
+    pushLog(pub.playersPublic[actorIdx].name + ' は【7】賢者で1枚選択し山札へ戻した（残り' + pub.deckCount + '枚）');
+    pub.phase = 'PLAY_CARD'; commitEngineState();
+  } else if (type === 'PLAY_CARD' && pub.phase === 'PLAY_CARD') {
+    const hand = sec.hands[actorIdx], idx = hand.findIndex(c => c.id === payload);
+    if (idx !== -1 && hand[idx].rank !== 10) processPlayCard(actorIdx, idx);
+  } else if (type === 'SELECT_TARGET' && pub.phase === 'SELECT_TARGET') {
+    const t = pub.playersPublic[payload];
+    if (t && t.alive && t.id !== actorIdx) resolveTargetEffect(actorIdx, payload);
+  } else if (type === 'SOLDIER_GUESS' && pub.phase === 'SOLDIER_GUESS') {
+    const r = Number(payload); if (r >= 1 && r <= 10) executeSoldierGuess(actorIdx, pub.selectedTargetIdx, r);
+  } else if (type === 'REAPER_PICK' && pub.phase === 'REAPER_CHOICE') {
+    finalizeReaperPick(actorIdx, pub.selectedTargetIdx, Number(payload));
+  } else if (type === 'EXECUTION_PICK' && pub.phase === 'EXECUTION_CHOICE') {
+    finalizeExecutionPick(actorIdx, pub.selectedTargetIdx, Number(payload));
+  }
+}
+
+function countFieldDiscards(rank) {
+  return engine.pub.playersPublic.reduce((s, p) => s + p.discards.filter(r => r === rank).length, 0);
+}
+
+function processPlayCard(actorIdx, cardIdx) {
+  const pub = engine.pub, sec = engine.secret, actor = pub.playersPublic[actorIdx];
+  const boyBefore = countFieldDiscards(1), nobleBefore = countFieldDiscards(6);
+  const card = sec.hands[actorIdx].splice(cardIdx, 1)[0];
+  actor.discards.push(card.rank); actor.handCount = sec.hands[actorIdx].length; pub.selectedCardRank = card.rank;
+  updateCpuMemoryOnPlay(actorIdx, card.rank);
+
+  if (card.rank === 4) { actor.protected = true; pushLog(actor.name + ' が ' + cardLabel(4) + ' を使用。次の手番まで守護。'); endEngineTurn(); return; }
+  if (card.rank === 7) { actor.sageActive = true; pushLog(actor.name + ' が ' + cardLabel(7) + ' を使用。次の手番で3枚選択。'); endEngineTurn(); return; }
+  if (card.rank === 1 && boyBefore === 0) { pushLog(actor.name + ' が1枚目の ' + cardLabel(1) + ' を使用。（効果なし）'); endEngineTurn(); return; }
+  if (sec.deck.length === 0 && (card.rank === 1 || card.rank === 5 || card.rank === 9)) {
+    pushLog(actor.name + ' が ' + cardLabel(card.rank) + ' を使用したが、山札0枚のため効果不発で終了！', 'important');
+    finishEngineGame('山札が0枚の時に山札を引くカードが使用されたため、効果を発動せずゲーム終了となりました。'); return;
+  }
+
+  sec.pendingContext = { boyBefore, nobleBefore };
+  if (!actor.isCpu) { pub.phase = 'SELECT_TARGET'; commitEngineState(); }
+  else resolveTargetEffect(actorIdx, chooseCpuTarget(actorIdx, card.rank, sec.pendingContext));
+}
+
+function resolveTargetEffect(actorIdx, targetIdx) {
+  const pub = engine.pub, sec = engine.secret, actor = pub.playersPublic[actorIdx], target = pub.playersPublic[targetIdx], rank = pub.selectedCardRank;
+  pub.selectedTargetIdx = targetIdx;
+
+  if (target.protected) {
+    pushLog(actor.name + ' が ' + target.name + ' に ' + cardLabel(rank) + ' を使用したが、【4】乙女の守護で無効化！');
+    if (!actor.isCpu) setupWaitAck([actorIdx], { [actorIdx]: { type:'INFO', title:'効果無効（守護）', desc: target.name + ' は【4】乙女の守護中のため効果は発動しませんでした。' } }, { type:'END_TURN' });
+    else endEngineTurn();
+    return;
+  }
+
+  if (rank === 2) {
+    if (!actor.isCpu) { pub.phase = 'SOLDIER_GUESS'; commitEngineState(); }
+    else executeSoldierGuess(actorIdx, targetIdx, chooseCpuSoldierGuess(actorIdx, targetIdx));
+  } else if (rank === 3) {
+    const tc = sec.hands[targetIdx][0];
+    pushLog(actor.name + ' が【3】占師で ' + target.name + ' の手札を透視した。');
+    if (actor.isCpu) { sec.cpuMemories[actorIdx][targetIdx] = tc.rank; endEngineTurn(); }
+    else setupWaitAck([actorIdx], { [actorIdx]: { type:'CARDS', title:'【3】占師：透視', desc: target.name + ' の現在の手札（非公開）', cards:[tc.rank], footer: cardLabel(tc.rank) } }, { type:'END_TURN' });
+  } else if (rank === 5) {
+    sec.hands[targetIdx].push(sec.deck.pop()); shuffle(sec.hands[targetIdx]);
+    pub.deckCount = sec.deck.length; target.handCount = sec.hands[targetIdx].length;
+    if (!actor.isCpu) { pub.phase = 'REAPER_CHOICE'; pushLog(actor.name + ' が ' + target.name + ' に【5】死神を発動！相手が1枚引きシャッフルした...'); commitEngineState(); }
+    else finalizeReaperPick(actorIdx, targetIdx, Math.floor(Math.random() * 2));
+  } else if (rank === 6) {
+    executeNobleEffect(actorIdx, targetIdx, sec.pendingContext.nobleBefore);
+  } else if (rank === 8) {
+    const aC = sec.hands[actorIdx][0], tC = sec.hands[targetIdx][0];
+    sec.hands[actorIdx][0] = tC; sec.hands[targetIdx][0] = aC;
+    clearCpuMemoryOf(actorIdx); clearCpuMemoryOf(targetIdx);
+    if (actor.isCpu) sec.cpuMemories[actorIdx][targetIdx] = aC.rank;
+    if (target.isCpu) sec.cpuMemories[targetIdx][actorIdx] = tC.rank;
+    pushLog(actor.name + ' が【8】精霊で ' + target.name + ' と手札を交換した！');
+    const ackIds = [], modals = {};
+    if (!actor.isCpu) { ackIds.push(actorIdx); modals[actorIdx] = { type:'CARDS', title:'【8】精霊：交換完了', desc: target.name + ' と手札を交換しました。あなたの新しい手札：', cards:[tC.rank], footer: cardLabel(tC.rank) }; }
+    if (!target.isCpu && (viewState.isOnline || viewState.mode === 'cpu')) { ackIds.push(targetIdx); modals[targetIdx] = { type:'CARDS', title:'【8】精霊：手札交換', desc: actor.name + ' の精霊により交換されました。あなたの新しい手札：', cards:[aC.rank], footer: cardLabel(aC.rank) }; }
+    if (ackIds.length > 0) setupWaitAck(ackIds, modals, { type:'END_TURN' }); else endEngineTurn();
+  } else if (rank === 1 || rank === 9) {
+    sec.hands[targetIdx].push(sec.deck.pop()); pub.deckCount = sec.deck.length; target.handCount = sec.hands[targetIdx].length;
+    const r0 = sec.hands[targetIdx][0].rank, r1 = sec.hands[targetIdx][1].rank;
+    pub.publicRevealCards = [r0, r1];
+    pushLog(actor.name + ' が ' + target.name + ' に ' + (rank===9?'【9】皇帝：公開処刑':'【1】少年（2枚目）：公開処刑') + '！ 公開：' + cardLabel(r0) + ' / ' + cardLabel(r1));
+    if (!actor.isCpu) { pub.phase = 'EXECUTION_CHOICE'; commitEngineState(); }
+    else finalizeExecutionPick(actorIdx, targetIdx, r0 >= r1 ? 0 : 1);
+  }
+}
+
+function executeSoldierGuess(actorIdx, targetIdx, guessRank) {
+  const actor = engine.pub.playersPublic[actorIdx], target = engine.pub.playersPublic[targetIdx], actual = engine.secret.hands[targetIdx][0];
+  if (actual.rank === guessRank) {
+    if (actual.rank === 10) {
+      pushLog(actor.name + ' が【2】兵士で ' + target.name + ' の【10】英雄を言い当てた！', 'reborn');
+      performReincarnation(targetIdx, actor.name + ' の【2】兵士に【10】英雄を当てられたため、');
+    } else {
+      pushLog(actor.name + ' が【2】兵士で ' + target.name + ' の ' + cardLabel(guessRank) + ' を的中！ ' + target.name + ' 脱落！', 'important');
+      performElimination([targetIdx], 'プレイヤー脱落', '<strong>' + escapeHtml(target.name) + '</strong> は ' + escapeHtml(actor.name) + ' の【2】兵士に手札（' + cardLabel(guessRank) + '）を当てられ脱落しました！');
+    }
+  } else {
+    pushLog(actor.name + ' が【2】兵士で ' + target.name + ' に「' + CARDS_DATA[guessRank].name + '(' + guessRank + ')」を宣言したが外れた。');
+    if (!actor.isCpu) setupWaitAck([actorIdx], { [actorIdx]: { type:'INFO', title:'捜査結果', desc: target.name + ' の手札は ' + cardLabel(guessRank) + ' ではありませんでした。' } }, { type:'END_TURN' });
+    else endEngineTurn();
+  }
+}
+
+function finalizeReaperPick(actorIdx, targetIdx, pickIdx) {
+  const actor = engine.pub.playersPublic[actorIdx], target = engine.pub.playersPublic[targetIdx];
+  const discarded = engine.secret.hands[targetIdx].splice(pickIdx, 1)[0];
+  target.discards.push(discarded.rank); target.handCount = engine.secret.hands[targetIdx].length;
+  clearCpuMemoryOf(targetIdx);
+
+  if (discarded.rank === 10) {
+    pushLog(actor.name + ' の【5】死神により ' + target.name + ' の【10】英雄が捨てられた！', 'reborn');
+    performReincarnation(targetIdx, actor.name + ' の【5】死神で【10】英雄が捨てられたため、'); return;
+  }
+  pushLog(actor.name + ' の【5】死神により ' + target.name + ' は ' + cardLabel(discarded.rank) + ' を捨てた。');
+  const ackIds = [], modals = {};
+  if (!actor.isCpu) { ackIds.push(actorIdx); modals[actorIdx] = { type:'CARDS', title:'【5】死神：疫病の結果', desc: target.name + ' から捨てさせたカード：', cards:[discarded.rank], footer: cardLabel(discarded.rank) }; }
+  if (!target.isCpu && (viewState.isOnline || viewState.mode === 'cpu')) { ackIds.push(targetIdx); modals[targetIdx] = { type:'CARDS', title:'【5】死神：疫病を受けました', desc: actor.name + ' の死神により以下が捨てられました：', cards:[discarded.rank], footer: cardLabel(discarded.rank) }; }
+  if (ackIds.length > 0) setupWaitAck(ackIds, modals, { type:'END_TURN' }); else endEngineTurn();
+}
+
+function executeNobleEffect(actorIdx, targetIdx, nobleBefore) {
+  const sec = engine.secret, actor = engine.pub.playersPublic[actorIdx], target = engine.pub.playersPublic[targetIdx];
+  const myC = sec.hands[actorIdx][0], oppC = sec.hands[targetIdx][0];
+  if (actor.isCpu) sec.cpuMemories[actorIdx][targetIdx] = oppC.rank;
+  if (target.isCpu) sec.cpuMemories[targetIdx][actorIdx] = myC.rank;
+
+  const isFace = (settings.nobleRule === 'new' && nobleBefore === 0);
+  const ackIds = [], modals = {};
+  if (!actor.isCpu) ackIds.push(actorIdx);
+  if (!target.isCpu && (viewState.isOnline || viewState.mode === 'cpu')) ackIds.push(targetIdx);
+
+  if (isFace) {
+    pushLog(actor.name + ' が【6】貴族（1枚目：対面）を使用し、' + target.name + ' と手札を見せ合った。');
+    if (ackIds.length > 0) {
+      ackIds.forEach(id => {
+        modals[id] = { type:'DUEL', title:'【6】貴族：対面（1枚目）', p1Name: actor.name, p1Rank: myC.rank, p2Name: target.name, p2Rank: oppC.rank,
+          resultMsg: '両者の手札を確認しました（1枚目のため決闘は起きません）。', needPassShield: (!viewState.isOnline && viewState.mode === 'pass') };
+      });
+      setupWaitAck(ackIds, modals, { type:'END_TURN' });
+    } else endEngineTurn();
+    return;
+  }
+
+  let resultMsg = '', afterAction = null, logText = '';
+  if (myC.rank > oppC.rank) {
+    resultMsg = actor.name + '（' + myC.rank + '）の勝利！ ' + target.name + '（' + oppC.rank + '）は脱落！';
+    logText = actor.name + ' と ' + target.name + ' が【6】貴族で決闘し、' + target.name + ' が脱落！';
+    afterAction = { type:'ELIMINATE', ids:[targetIdx], title:'貴族の決闘：決着', reasonHtml:'<strong>' + escapeHtml(target.name) + '</strong> は【6】貴族の決闘で敗北し脱落しました！' };
+  } else if (myC.rank < oppC.rank) {
+    resultMsg = target.name + '（' + oppC.rank + '）の勝利！ ' + actor.name + '（' + myC.rank + '）は脱落！';
+    logText = actor.name + ' と ' + target.name + ' が【6】貴族で決闘し、' + actor.name + ' が脱落！';
+    afterAction = { type:'ELIMINATE', ids:[actorIdx], title:'貴族の決闘：決着', reasonHtml:'<strong>' + escapeHtml(actor.name) + '</strong> は【6】貴族の決闘で敗北し脱落しました！' };
+  } else {
+    resultMsg = '両者とも同じ数字（' + myC.rank + '）！相打ちにより両者脱落！';
+    logText = actor.name + ' と ' + target.name + ' が【6】貴族で決闘し、同数字で両者脱落！';
+    afterAction = { type:'ELIMINATE', ids:[actorIdx, targetIdx], title:'貴族の決闘：相打ち', reasonHtml:'<strong>' + escapeHtml(actor.name) + '</strong> と <strong>' + escapeHtml(target.name) + '</strong> は同数字のため両者脱落しました！' };
+  }
+  pushLog(logText, 'important');
+
+  if (ackIds.length > 0) {
+    ackIds.forEach(id => {
+      modals[id] = { type:'DUEL', title:'【6】貴族：決闘', p1Name: actor.name, p1Rank: myC.rank, p2Name: target.name, p2Rank: oppC.rank,
+        resultMsg, needPassShield: (!viewState.isOnline && viewState.mode === 'pass') };
+    });
+    setupWaitAck(ackIds, modals, afterAction);
+  } else { applyEliminationData(afterAction.ids); endEngineTurn(); }
+}
+
+function finalizeExecutionPick(actorIdx, targetIdx, pickIdx) {
+  const pub = engine.pub, sec = engine.secret, actor = pub.playersPublic[actorIdx], target = pub.playersPublic[targetIdx];
+  const isEmperor = pub.selectedCardRank === 9;
+  pub.publicRevealCards = null;
+  const discarded = sec.hands[targetIdx].splice(pickIdx, 1)[0];
+  target.discards.push(discarded.rank); target.handCount = sec.hands[targetIdx].length;
+  const rem = sec.hands[targetIdx][0];
+  pub.playersPublic.forEach(p => { if (p.isCpu && p.id !== targetIdx && p.alive) sec.cpuMemories[p.id][targetIdx] = rem.rank; });
 
   if (discarded.rank === 10) {
     if (isEmperor) {
-      addLog(`【9】皇帝の公開処刑により ${target.name} の【10】英雄が処刑された！ 転生できず即脱落！`, 'important');
-      eliminatePlayer(target, '【9】皇帝の公開処刑で【10】英雄を捨てさせられたため転生不可', () => endTurn());
+      pushLog('【9】皇帝の公開処刑により ' + target.name + ' の【10】英雄が処刑された！転生不可で即脱落！', 'important');
+      performElimination([targetIdx], '公開処刑による脱落', '<strong>' + escapeHtml(target.name) + '</strong> は【9】皇帝の公開処刑で【10】英雄を捨てさせられたため転生できず脱落しました！');
     } else {
-      addLog(`【1】少年の公開処刑により ${target.name} の【10】英雄が捨てられた！`, 'reborn');
-      triggerReincarnation(target, `${actor.name} の【1】少年で【10】英雄を捨てさせられたため、`, () => endTurn());
+      pushLog('【1】少年の公開処刑により ' + target.name + ' の【10】英雄が捨てられた！', 'reborn');
+      performReincarnation(targetIdx, actor.name + ' の【1】少年で【10】英雄を捨てさせられたため、');
     }
-  } else {
-    addLog(`${actor.name} は ${target.name} の ${cardLabel(discarded.rank)} を捨てさせた。`);
-    if (!actor.isHuman) {
-      // CPUが人間の手札を公開処刑した時は、人間にも結果を見せる
-      showInfoModal(isEmperor ? '皇帝：公開処刑' : '少年：公開処刑',
-        `${actor.name} が ${target.name} の手札（${cardLabel(discarded.rank)} / ${cardLabel(remaining.rank)}）を公開し、${cardLabel(discarded.rank)} を捨てさせました。`,
-        () => endTurn());
-    } else {
-      endTurn();
-    }
+    return;
   }
+  pushLog(actor.name + ' は ' + target.name + ' の ' + cardLabel(discarded.rank) + ' を捨てさせた（残り：' + cardLabel(rem.rank) + '）。');
+  if (actor.isCpu && !target.isCpu) {
+    setupWaitAck([targetIdx], { [targetIdx]: { type:'CARDS', title: isEmperor?'【9】皇帝：公開処刑':'【1】少年：公開処刑',
+      desc: actor.name + ' により ' + cardLabel(discarded.rank) + ' が捨てられました。あなたの手札：', cards:[rem.rank], footer: cardLabel(rem.rank) } }, { type:'END_TURN' });
+  } else endEngineTurn();
 }
 
-// ==========================================
-// 8. 転生 & 脱落処理
-// ==========================================
-function triggerReincarnation(target, prefixReason, onDone) {
-  // 手札をすべて捨て札へ
-  while (target.hand.length > 0) {
-    target.discards.push(target.hand.pop());
-  }
-  clearPlayerMemory(target.id);
+function performReincarnation(targetIdx, reasonPrefix) {
+  const pub = engine.pub, sec = engine.secret, target = pub.playersPublic[targetIdx];
+  while (sec.hands[targetIdx].length > 0) target.discards.push(sec.hands[targetIdx].pop().rank);
+  clearCpuMemoryOf(targetIdx);
+  if (!sec.reincarnationCard) { performElimination([targetIdx], '脱落', target.name + ' は転生札がなく脱落しました。'); return; }
 
-  if (state.reincarnationCard) {
-    target.hand.push(state.reincarnationCard);
-    state.reincarnationCard = null;
-    addLog(`${target.name} は転生札を手札に加えて復活（転生）した！`, 'reborn');
+  const newC = sec.reincarnationCard;
+  sec.hands[targetIdx].push(newC); sec.reincarnationCard = null; pub.reincarnationAvailable = false; target.handCount = 1;
+  pushLog('✨ ' + target.name + ' は転生札を手札に加えて復活（転生）した！', 'reborn');
 
-    state.phase = 'MODAL_WAIT';
-    renderGameBoard();
-    const container = document.getElementById('modalContainer');
-    container.innerHTML = `
-      <div class="modal-backdrop">
-        <div class="modal-box">
-          <div class="modal-title" style="color:var(--gold-light);">✨ 英雄の転生 ✨</div>
-          <div class="modal-desc">
-            ${prefixReason}<br>
-            <strong>${target.name}</strong> は手札を全て捨て、<br>
-            除外されていた「転生札」を新たな手札として復活しました！
-          </div>
-          ${(target.isHuman && settings.mode === 'cpu') ? `
-            <div style="font-size:0.85rem; color:var(--gold);">あなたの新しい手札</div>
-            <div class="modal-cards-row">${createCardHTML(target.hand[0], 'card-size-lg')}</div>
-          ` : ''}
-          <button class="btn btn-primary" onclick="window._onRebornOk()">続ける</button>
-        </div>
-      </div>
-    `;
-    window._onRebornOk = () => {
-      closeModal();
-      onDone();
+  const ids = getHumanNotifyIds(), modals = {};
+  ids.forEach(pid => {
+    const showNew = (pid === targetIdx && (viewState.isOnline || viewState.mode === 'cpu'));
+    modals[pid] = {
+      type: showNew ? 'CARDS' : 'INFO', title: '✨ 英雄の転生 ✨',
+      desc: reasonPrefix + '<strong>' + escapeHtml(target.name) + '</strong> は手札を全て捨て、除外されていた「転生札」で復活しました！' + (showNew ? '<br><br>あなたの新しい手札：' : ''),
+      cards: showNew ? [newC.rank] : [], footer: showNew ? cardLabel(newC.rank) : ''
     };
-  } else {
-    // 理論上発生しないが念のため
-    eliminatePlayer(target, '転生札が存在しなかった', onDone);
-  }
-}
-
-function eliminatePlayer(target, reason, onDone) {
-  target.alive = false;
-  target.protected = false;
-  target.sageActive = false;
-  const revealed = [];
-  while (target.hand.length > 0) {
-    const c = target.hand.pop();
-    target.discards.push(c);
-    revealed.push(cardLabel(c.rank));
-  }
-  clearPlayerMemory(target.id);
-
-  showInfoModal('プレイヤー脱落',
-    `<strong>${target.name}</strong> が脱落しました！<br>理由：${reason}<br>公開され捨てられた手札：${revealed.join(', ') || 'なし'}`,
-    onDone);
-}
-
-function eliminateTwoPlayers(p1, p2, onDone) {
-  [p1, p2].forEach(p => {
-    p.alive = false;
-    p.protected = false;
-    p.sageActive = false;
-    while (p.hand.length > 0) {
-      p.discards.push(p.hand.pop());
-    }
-    clearPlayerMemory(p.id);
   });
-  showInfoModal('両者脱落',
-    `<strong>${p1.name}</strong> と <strong>${p2.name}</strong> が相打ちとなり、両者とも脱落しました！`,
-    onDone);
+  if (ids.length > 0) setupWaitAck(ids, modals, { type:'END_TURN' }); else endEngineTurn();
 }
 
-function showInfoModal(title, htmlDesc, onDone) {
-  state.phase = 'MODAL_WAIT';
-  renderGameBoard();
-  const container = document.getElementById('modalContainer');
-  container.innerHTML = `
-    <div class="modal-backdrop">
-      <div class="modal-box">
-        <div class="modal-title">${title}</div>
-        <div class="modal-desc">${htmlDesc}</div>
-        <button class="btn btn-primary" onclick="window._onInfoModalOk()">OK</button>
-      </div>
-    </div>
-  `;
-  window._onInfoModalOk = () => {
-    closeModal();
-    onDone();
-  };
+function applyEliminationData(ids) {
+  ids.forEach(idx => {
+    const p = engine.pub.playersPublic[idx];
+    p.alive = false; p.protected = false; p.sageActive = false;
+    while (engine.secret.hands[idx].length > 0) p.discards.push(engine.secret.hands[idx].pop().rank);
+    p.handCount = 0; clearCpuMemoryOf(idx);
+  });
 }
 
-// ==========================================
-// 9. ターン終了・勝敗判定
-// ==========================================
-function endTurn() {
-  const alivePlayers = state.players.filter(p => p.alive);
-
-  if (alivePlayers.length === 0) {
-    finishGame('全てのプレイヤーが脱落したため、引き分け（DRAW）となりました！');
-    return;
-  }
-
-  if (alivePlayers.length === 1) {
-    finishGame(`最後まで生き残った <strong>${alivePlayers[0].name}</strong> の勝利です！`);
-    return;
-  }
-
-  if (state.deck.length === 0) {
-    finishGame('山札がなくなったためゲーム終了！生き残ったプレイヤーで手札を比較します。');
-    return;
-  }
-
-  // 次の生存プレイヤーへ
-  let nextIdx = (state.currentPlayerIdx + 1) % state.players.length;
-  while (!state.players[nextIdx].alive) {
-    nextIdx = (nextIdx + 1) % state.players.length;
-  }
-  state.currentPlayerIdx = nextIdx;
-  state.selectedCard = null;
-  state.pendingContext = null;
-
-  beginTurnFlow();
+function performElimination(ids, title, reasonHtml) {
+  applyEliminationData(ids);
+  const nIds = getHumanNotifyIds();
+  if (nIds.length > 0) {
+    const modals = {}; nIds.forEach(pid => { modals[pid] = { type:'INFO', title, desc: reasonHtml }; });
+    setupWaitAck(nIds, modals, { type:'END_TURN' });
+  } else endEngineTurn();
 }
 
-function finishGame(reasonText) {
-  state.phase = 'GAME_OVER';
-  const alivePlayers = state.players.filter(p => p.alive);
+function getHumanNotifyIds() {
+  if (!viewState.isOnline && viewState.mode === 'pass') return [engine.pub.currentPlayerIdx];
+  return engine.pub.playersPublic.filter(p => !p.isCpu).map(p => p.id);
+}
 
-  let winners = [];
-  let isDraw = false;
+function setupWaitAck(ackIds, modalsMap, afterAction) {
+  engine.pub.phase = 'WAIT_ACK'; engine.pub.requiredAckIds = ackIds; engine.pub.ackedIds = {};
+  engine.secret.privateModals = modalsMap; engine.secret.afterAckAction = afterAction;
+  commitEngineState();
+}
 
-  if (alivePlayers.length === 0) {
-    isDraw = true;
-  } else if (alivePlayers.length === 1) {
-    winners = [alivePlayers[0]];
-  } else {
-    let maxRank = -1;
-    alivePlayers.forEach(p => {
-      if (p.hand[0] && p.hand[0].rank > maxRank) {
-        maxRank = p.hand[0].rank;
-      }
-    });
-    winners = alivePlayers.filter(p => p.hand[0] && p.hand[0].rank === maxRank);
-    if (winners.length > 1) {
-      isDraw = true;
+function executeAfterAck() {
+  if (engine.pub.phase !== 'WAIT_ACK') return;
+  engine.pub.phase = 'TRANSITION';
+  const action = engine.secret.afterAckAction;
+  engine.secret.afterAckAction = null; engine.secret.privateModals = {};
+  engine.pub.requiredAckIds = []; engine.pub.ackedIds = {};
+  if (!action || action.type === 'END_TURN') endEngineTurn();
+  else if (action.type === 'ELIMINATE') performElimination(action.ids, action.title, action.reasonHtml);
+}
+
+function endEngineTurn() {
+  const pub = engine.pub, alive = pub.playersPublic.filter(p => p.alive);
+  if (alive.length <= 1 || engine.secret.deck.length === 0) { beginTurnInEngine(); return; }
+  let next = (pub.currentPlayerIdx + 1) % pub.playersPublic.length;
+  while (!pub.playersPublic[next].alive) next = (next + 1) % pub.playersPublic.length;
+  pub.currentPlayerIdx = next; beginTurnInEngine();
+}
+
+function finishEngineGame(reasonText) {
+  clearEngineTimers();
+  const pub = engine.pub, sec = engine.secret;
+  pub.phase = 'GAME_OVER'; pub.publicRevealCards = null; sec.privateModals = {};
+  const alive = pub.playersPublic.filter(p => p.alive), finalHands = {};
+  pub.playersPublic.forEach(p => { if (p.alive && sec.hands[p.id][0]) finalHands[p.id] = sec.hands[p.id][0].rank; });
+
+  let winners = [], isDraw = false;
+  if (alive.length === 0) isDraw = true;
+  else if (alive.length === 1) winners = [alive[0].id];
+  else {
+    let maxR = -1; alive.forEach(p => { if ((finalHands[p.id] || 0) > maxR) maxR = finalHands[p.id]; });
+    winners = alive.filter(p => finalHands[p.id] === maxR).map(p => p.id);
+    if (winners.length > 1) isDraw = true;
+  }
+  const headline = isDraw ? 'DRAW（引き分け）' : '🏆 ' + pub.playersPublic[winners[0]].name + ' の勝利！';
+  pub.winnerInfo = { headline, reasonText, winners, isDraw, finalHands, unusedReincarnationRank: sec.reincarnationCard ? sec.reincarnationCard.rank : null };
+  pushLog('ゲーム終了：' + headline, 'reborn');
+  commitEngineState();
+}
+
+function clearCpuMemoryOf(tId) { Object.values(engine.secret.cpuMemories).forEach(m => { if (m && m[tId] !== undefined) delete m[tId]; }); }
+function updateCpuMemoryOnPlay(aId, rank) {
+  Object.values(engine.secret.cpuMemories).forEach(m => { if (m && m[aId] !== undefined && (m[aId] === rank || settings.cpuLevel === 'normal')) delete m[aId]; });
+}
+function chooseBestSageCard(cpuIdx, drawn) {
+  let best = 0, maxS = -999, boyOn = countFieldDiscards(1) > 0;
+  drawn.forEach((c, idx) => {
+    let s = c.rank * 10 + (c.rank===10?25:0) + (c.rank===9?20:0) + (c.rank===4?12:0) + (c.rank===1 && !boyOn ? -6 : 0);
+    if (s > maxS) { maxS = s; best = idx; }
+  });
+  return best;
+}
+function runCpuDecision() {
+  const cpuIdx = engine.pub.currentPlayerIdx, hand = engine.secret.hands[cpuIdx];
+  if (!hand || hand.length < 2) return;
+  let pick = hand[0].rank === 10 ? 1 : (hand[1].rank === 10 ? 0 : pickBestCpuCardIndex(cpuIdx, hand[0], hand[1]));
+  processPlayCard(cpuIdx, pick);
+}
+function pickBestCpuCardIndex(cpuIdx, c1, c2) {
+  if (settings.cpuLevel === 'normal') return c1.rank <= c2.rank ? 0 : 1;
+  const mem = engine.secret.cpuMemories[cpuIdx] || {}, others = engine.pub.playersPublic.filter(p => p.alive && p.id !== cpuIdx);
+  const unp = others.filter(p => !p.protected), boyOn = countFieldDiscards(1) > 0, nobleOn = countFieldDiscards(6) > 0;
+  const evalPlay = (p, k) => {
+    let s = -k.rank * 2 + (10 - p.rank) * 3;
+    if (p.rank === 2 && unp.some(t => mem[t.id] !== undefined)) s += 45;
+    if (p.rank === 6) {
+      if (settings.nobleRule === 'new' && !nobleOn) s += 5;
+      else if (unp.some(t => mem[t.id] !== undefined && mem[t.id] < k.rank)) s += 38;
+      else if (k.rank >= 8) s += 18; else if (k.rank <= 4) s -= 22;
     }
+    if (p.rank === 8) {
+      if (unp.some(t => mem[t.id] !== undefined && mem[t.id] > k.rank)) s += 40;
+      else if (k.rank >= 9) s += others.some(t => t.protected) ? 8 : -40; else if (k.rank <= 3) s += 15;
+    }
+    if (p.rank === 4) s += 22;
+    if (p.rank === 7) s += engine.secret.deck.length > 2 ? 18 : -10;
+    if (p.rank === 3) s += 16;
+    if (p.rank === 9) s += (engine.secret.deck.length === 0 && k.rank >= 8) ? 30 : (unp.some(t => mem[t.id] === 10) ? 50 : 6);
+    if (p.rank === 1) s += boyOn ? 24 : 10;
+    return s;
+  };
+  return evalPlay(c1, c2) >= evalPlay(c2, c1) ? 0 : 1;
+}
+function chooseCpuTarget(cpuIdx, rank, ctx) {
+  const others = engine.pub.playersPublic.filter(p => p.alive && p.id !== cpuIdx), unp = others.filter(p => !p.protected);
+  if (settings.cpuLevel === 'normal' || unp.length === 0) return others[Math.floor(Math.random() * others.length)].id;
+  const mem = engine.secret.cpuMemories[cpuIdx] || {}, keepR = engine.secret.hands[cpuIdx][0]?.rank || 0;
+  if (rank === 8 && keepR >= 9) { const sh = others.find(p => p.protected); if (sh) return sh.id; }
+  if (rank === 6 && !(settings.nobleRule === 'new' && ctx.nobleBefore === 0) && keepR <= 3) { const sh = others.find(p => p.protected); if (sh) return sh.id; }
+  if (rank === 2) { const k = unp.find(t => mem[t.id] !== undefined); if (k) return k.id; }
+  if (rank === 6) { const w = unp.find(t => mem[t.id] !== undefined && mem[t.id] < keepR); if (w) return w.id; }
+  if (rank === 8) {
+    let best = null, bestR = keepR;
+    unp.forEach(t => { if (mem[t.id] !== undefined && mem[t.id] > bestR) { bestR = mem[t.id]; best = t.id; } });
+    if (best !== null) return best;
   }
+  if (rank === 9) { const h = unp.find(t => mem[t.id] === 10); if (h) return h.id; }
+  if (rank === 3) { const u = unp.find(t => mem[t.id] === undefined); if (u) return u.id; }
+  return unp[Math.floor(Math.random() * unp.length)].id;
+}
+function chooseCpuSoldierGuess(cpuIdx, targetIdx) {
+  const mem = engine.secret.cpuMemories[cpuIdx] || {};
+  if (settings.cpuLevel === 'hard' && mem[targetIdx] !== undefined) return mem[targetIdx];
+  const counts = {}; for (let r = 1; r <= 10; r++) counts[r] = CARDS_DATA[r].count;
+  engine.pub.playersPublic.forEach(p => p.discards.forEach(r => counts[r]--));
+  engine.secret.hands[cpuIdx].forEach(c => counts[c.rank]--);
+  const pool = [];
+  for (let r = 1; r <= 10; r++) for (let k = 0; k < Math.max(0, counts[r]); k++) { pool.push(r); if (settings.cpuLevel === 'hard' && r >= 6) pool.push(r); }
+  return pool.length ? pool[Math.floor(Math.random() * pool.length)] : Math.floor(Math.random() * 10) + 1;
+}
 
-  let headline = '';
-  if (isDraw) {
-    headline = 'DRAW（引き分け）';
+async function sendAction(type, payload) {
+  if (!viewState.isOnline || viewState.isHost) dispatchPlayerAction(viewState.myPlayerId, type, payload);
+  else {
+    try {
+      await set(ref(fbDb, 'rooms/' + viewState.roomCode + '/public/actionRequest'), {
+        reqId: myUid + '_' + Date.now() + '_' + Math.random().toString(36).slice(2, 6), uid: myUid, type, payload
+      });
+    } catch (e) { handleFirebaseOpError(e); }
+  }
+}
+async function onAckModal() {
+  viewState.localDuelRevealed = false;
+  if (!viewState.isOnline) {
+    engine.pub.ackedIds[viewState.myPlayerId] = true;
+    const done = (engine.pub.requiredAckIds || []).every(id => !!engine.pub.ackedIds[id]);
+    closeModal(); if (done) executeAfterAck();
   } else {
-    headline = `🏆 ${winners[0].name} の勝利！`;
+    closeModal();
+    try { await update(ref(fbDb, 'rooms/' + viewState.roomCode + '/public/ackedIds'), { [viewState.myPlayerId]: true }); }
+    catch (e) { handleFirebaseOpError(e); }
+  }
+}
+function onSelectHandCard(id) {
+  if (viewState.pub?.phase !== 'PLAY_CARD' || viewState.pub.currentPlayerIdx !== viewState.myPlayerId) return;
+  viewState.selectedHandCardId = (viewState.selectedHandCardId === id) ? null : id;
+  renderGameBoard();
+}
+function onConfirmPlayCard() {
+  if (!viewState.selectedHandCardId) return;
+  const id = viewState.selectedHandCardId; viewState.selectedHandCardId = null;
+  sendAction('PLAY_CARD', id);
+}
+function onSelectTarget(id) { sendAction('SELECT_TARGET', id); }
+function onSageChoice(idx) { closeModal(); sendAction('SAGE_SELECT', idx); }
+function onSoldierGuess(r) { closeModal(); sendAction('SOLDIER_GUESS', r); }
+function onReaperPick(idx) { closeModal(); sendAction('REAPER_PICK', idx); }
+function onExecutionPick(idx) { closeModal(); sendAction('EXECUTION_PICK', idx); }
+function revealPassDuelModal() { viewState.localDuelRevealed = true; renderActivePhaseModals(); }
+
+function renderGameBoard() {
+  const pub = viewState.pub; if (!pub) return;
+  const root = document.getElementById('appRoot');
+  if (pub.phase === 'PASS_WAIT' && viewState.localPassWait) {
+    const cur = pub.playersPublic[pub.currentPlayerIdx];
+    root.innerHTML = '<div class="pass-screen"><div style="font-size:0.9rem; color:var(--text-muted); letter-spacing:0.12em;">PASS & PLAY</div>'
+      + '<h2 style="font-size:1.85rem; color:var(--gold-light);">' + escapeHtml(cur.name) + ' のターンです</h2>'
+      + '<p style="color:var(--text-main); max-width:400px; line-height:1.6;">他のプレイヤーに画面が見えないようにしてからボタンを押してください。</p>'
+      + '<button class="btn btn-primary" style="padding:14px 32px; font-size:1.05rem;" onclick="proceedPassScreen()">手札を確認してターン開始</button></div>';
+    return;
   }
 
-  state.winnerInfo = { headline, reasonText, winners, isDraw };
-  addLog(`ゲーム終了：${headline} (${reasonText.replace(/<[^>]+>/g, '')})`, 'reborn');
-  renderGameBoard();
-  showResultModal();
+  const me = pub.playersPublic[viewState.myPlayerId] || pub.playersPublic[0], cur = pub.playersPublic[pub.currentPlayerIdx];
+  const isMyTurn = (cur.id === me.id), isSelTarget = (isMyTurn && pub.phase === 'SELECT_TARGET');
+  const opponents = [];
+  for (let off = 1; off < pub.playersPublic.length; off++) opponents.push(pub.playersPublic[(me.id + off) % pub.playersPublic.length]);
+
+  const boyCnt = pub.playersPublic.reduce((a, p) => a + (p.discards || []).filter(r => r === 1).length, 0);
+  const nobleCnt = pub.playersPublic.reduce((a, p) => a + (p.discards || []).filter(r => r === 6).length, 0);
+
+  let promptText = cur.name + ' が行動中...';
+  if (pub.phase === 'GAME_OVER') promptText = pub.winnerInfo?.headline || 'ゲーム終了';
+  else if (isSelTarget) promptText = cardLabel(pub.selectedCardRank) + ' を使用！対象プレイヤーをタップしてください。';
+  else if (isMyTurn && pub.phase === 'PLAY_CARD') promptText = 'あなたの番です：出すカードをタップして選択してください。';
+  else if (pub.phase === 'WAIT_ACK') {
+    const wn = (pub.requiredAckIds || []).filter(id => !(pub.ackedIds || {})[id]).map(id => pub.playersPublic[id]?.name).filter(Boolean);
+    promptText = wn.length ? wn.join('・') + ' の確認待ち...' : '次の処理へ進んでいます...';
+  }
+
+  const opponentsHTML = opponents.map(opp => {
+    const isTurn = (opp.id === cur.id && pub.phase !== 'GAME_OVER'), canT = isSelTarget && opp.alive, disc = opp.discards || [];
+    const backs = Array(opp.handCount || 0).fill(0);
+    return '<div class="player-card-panel ' + (isTurn?'active-turn':'') + ' ' + (canT?'targetable':'') + ' ' + (!opp.alive?'eliminated':'') + '" ' + (canT?'onclick="onSelectTarget(' + opp.id + ')"':'') + '>'
+      + '<div class="player-header"><div class="player-name">' + (opp.isCpu?'🤖 ':'👤 ') + escapeHtml(opp.name) + '</div><div class="badges">'
+      + (isTurn ? '<span class="badge badge-turn">手番</span>' : '')
+      + (opp.protected ? '<span class="badge badge-shield">🛡 守護中</span>' : '')
+      + (opp.sageActive ? '<span class="badge badge-sage">📖 賢者予約</span>' : '')
+      + (!opp.alive ? '<span class="badge badge-dead">脱落</span>' : '') + '</div></div>'
+      + '<div class="opponent-body"><div class="mini-hand-area">'
+      + (opp.alive ? backs.map(() => createCardHTML(null, 'card-size-sm', { faceDown: true })).join('') : '<span style="font-size:0.72rem;color:var(--text-muted);">手札0</span>')
+      + '</div><div class="discard-strip">'
+      + (disc.length ? disc.map(r => createCardHTML(r, 'card-size-sm', { clickable:true, onClickAttr:'onclick="event.stopPropagation();showCardZoomModal(' + r + ')"' })).join('') : '<span class="discard-empty">捨て札なし</span>')
+      + '</div></div></div>';
+  }).join('');
+
+  const miniLogsHTML = (pub.logs || []).slice(0, 3).map((l, i) => '<div class="mini-log-line ' + (i===0?'latest':'') + '">' + (i===0?'▶ ':'・ ') + escapeHtml(l.text) + '</div>').join('');
+  const reincHTML = createCardHTML(null, 'card-size-sm', { faceDown: true, extraClass: 'reincarnation-card' + (pub.reincarnationAvailable ? '' : ' reincarnation-used') });
+
+  const centerHTML = '<div class="center-table"><div class="deck-zone">'
+    + '<div class="pile-box"><div class="deck-count-badge">' + pub.deckCount + '</div>'
+    + (pub.deckCount > 0 ? createCardHTML(null, 'card-size-sm', { faceDown: true }) : '<div class="card card-size-sm" style="border-style:dashed;opacity:0.35;display:flex;align-items:center;justify-content:center;font-size:0.72rem;">0</div>')
+    + '<div class="pile-label">山札</div></div><div class="pile-box"><div class="reincarnation-wrapper">' + reincHTML + '</div>'
+    + '<div class="pile-label">' + (pub.reincarnationAvailable ? '転生札(待機)' : '転生札(済)') + '</div></div></div>'
+    + '<div class="status-banner"><div class="phase-prompt">' + escapeHtml(promptText) + '</div>'
+    + '<div class="mini-log-feed">' + miniLogsHTML + '</div><div class="meta-chips">'
+    + (viewState.isOnline ? '<span class="meta-chip">🔑 部屋: ' + viewState.roomCode + '</span>' : '')
+    + '<span class="meta-chip">【1】少年 出済：' + boyCnt + '枚</span>'
+    + '<span class="meta-chip">【6】貴族 出済：' + nobleCnt + '枚 (' + (settings.nobleRule==='new'?'1枚目対面':'標準') + ')</span></div></div></div>';
+
+  const myHand = viewState.priv?.hand || [], canPlay = (isMyTurn && pub.phase === 'PLAY_CARD' && me.alive);
+  const selObj = canPlay ? myHand.find(c => c.id === viewState.selectedHandCardId) : null;
+
+  const selfHandHTML = me.alive
+    ? (myHand.length ? myHand.map(c => {
+        const isHero = c.rank === 10, isSel = selObj && selObj.id === c.id;
+        return createCardHTML(c, 'card-size-lg', {
+          clickable: canPlay, selected: isSel, disabled: canPlay && isHero && !isSel, showUnplayableTag: isHero,
+          onClickAttr: canPlay ? 'onclick="onSelectHandCard(' + c.id + ')"' : 'onclick="showCardZoomModal(' + c.rank + ')"'
+        });
+      }).join('') : '<div style="color:var(--text-muted);">手札を読み込み中...</div>')
+    : '<div style="color:var(--danger); font-weight:700; padding:24px 0;">あなたは脱落しました（観戦中）</div>';
+
+  let actionBarHTML = '';
+  if (canPlay) {
+    if (selObj) {
+      const info = CARDS_DATA[selObj.rank];
+      actionBarHTML = '<div class="selected-action-bar"><div class="selected-action-info">'
+        + '<div class="selected-action-title">選択中：【' + info.rank + '】' + info.name + '（' + info.sub + '）</div>'
+        + '<div class="selected-action-desc">' + info.desc + '</div></div>'
+        + (selObj.rank === 10 ? '<div style="color:#ff8a8a; font-size:0.82rem; font-weight:700;">※英雄は場に出せません</div>'
+          : '<button class="btn btn-primary" style="padding:11px 22px; font-size:0.95rem;" onclick="onConfirmPlayCard()">このカードを使用する</button>')
+        + '</div>';
+    } else actionBarHTML = '<div style="font-size:0.8rem; color:var(--text-muted);">使用するカードをタップして効果を確認してください</div>';
+  }
+
+  const myDisc = me.discards || [];
+  const selfHTML = '<div class="self-panel ' + (isMyTurn && pub.phase !== 'GAME_OVER' ? 'active-turn' : '') + '">'
+    + '<div class="player-header"><div class="player-name"><span>👤 ' + escapeHtml(me.name) + '</span>'
+    + (isMyTurn && pub.phase !== 'GAME_OVER' ? '<span class="badge badge-turn">あなたの番</span>' : '')
+    + (me.protected ? '<span class="badge badge-shield">🛡 乙女の守護中</span>' : '')
+    + (me.sageActive ? '<span class="badge badge-sage">📖 次回賢者(3枚選択)</span>' : '')
+    + (!me.alive ? '<span class="badge badge-dead">脱落</span>' : '') + '</div>'
+    + (pub.phase === 'GAME_OVER' ? '<button class="btn btn-primary" onclick="window._openResult()">結果を見る</button>' : '')
+    + '</div><div class="self-layout"><div class="self-hand">' + selfHandHTML + '</div>' + actionBarHTML
+    + '<div class="self-discards-row"><div class="self-discards-title">あなたの捨て札：</div><div class="discard-strip">'
+    + (myDisc.length ? myDisc.map(r => createCardHTML(r, 'card-size-sm', { clickable:true, onClickAttr:'onclick="showCardZoomModal(' + r + ')"' })).join('') : '<span class="discard-empty">捨て札なし</span>')
+    + '</div></div></div></div>';
+
+  root.innerHTML = '<div class="game-board"><div class="opponents-row">' + opponentsHTML + '</div>' + centerHTML + selfHTML + '</div>';
+  renderActivePhaseModals();
+}
+
+function renderActivePhaseModals() {
+  const pub = viewState.pub, priv = viewState.priv || {};
+  if (!pub) return;
+  const me = pub.playersPublic[viewState.myPlayerId], isMyTurn = (pub.currentPlayerIdx === me?.id), container = document.getElementById('modalContainer');
+  if (pub.phase === 'GAME_OVER') { showResultModal(); return; }
+
+  if (pub.phase === 'SAGE_CHOICE' && isMyTurn && priv.sageChoices?.length > 0) {
+    container.innerHTML = '<div class="modal-backdrop"><div class="modal-box"><div class="modal-title">【7】賢者：選択 の発動</div>'
+      + '<div class="modal-desc">引いた ' + priv.sageChoices.length + ' 枚から手札に加える1枚を選んでください（残りは山札に戻りシャッフルされます）</div>'
+      + '<div class="modal-cards-row">' + priv.sageChoices.map((c, idx) => createCardHTML(c, 'card-size-lg', { clickable:true, onClickAttr:'onclick="onSageChoice(' + idx + ')"' })).join('') + '</div>'
+      + (priv.hand?.[0] ? '<div style="font-size:0.82rem; color:var(--text-muted);">現在の手札：' + cardLabel(priv.hand[0].rank) + '</div>' : '')
+      + '</div></div>';
+    return;
+  }
+
+  if (pub.phase === 'SOLDIER_GUESS' && isMyTurn) {
+    const target = pub.playersPublic[pub.selectedTargetIdx];
+    let btns = '';
+    for (let r = 1; r <= 10; r++) btns += '<button class="guess-btn" onclick="onSoldierGuess(' + r + ')"><span class="guess-num">' + r + '</span><span>' + CARDS_DATA[r].name + '（' + CARDS_DATA[r].sub + '）</span></button>';
+    container.innerHTML = '<div class="modal-backdrop"><div class="modal-box"><div class="modal-title">【2】兵士：捜査</div>'
+      + '<div class="modal-desc">' + escapeHtml(target.name) + ' が持っていると思うカードを1つ宣言してください。</div><div class="guess-grid">' + btns + '</div></div></div>';
+    return;
+  }
+
+  if (pub.phase === 'REAPER_CHOICE' && isMyTurn) {
+    const target = pub.playersPublic[pub.selectedTargetIdx];
+    container.innerHTML = '<div class="modal-backdrop"><div class="modal-box"><div class="modal-title">【5】死神：疫病</div>'
+      + '<div class="modal-desc">' + escapeHtml(target.name) + ' が1枚引きシャッフルしました。捨てさせるカードを裏向きのまま1枚選んでください。</div>'
+      + '<div class="modal-cards-row">' + createCardHTML(null, 'card-size-lg', { faceDown:true, clickable:true, onClickAttr:'onclick="onReaperPick(0)"' })
+      + createCardHTML(null, 'card-size-lg', { faceDown:true, clickable:true, onClickAttr:'onclick="onReaperPick(1)"' }) + '</div></div></div>';
+    return;
+  }
+
+  if (pub.phase === 'EXECUTION_CHOICE' && pub.publicRevealCards) {
+    const actor = pub.playersPublic[pub.currentPlayerIdx], target = pub.playersPublic[pub.selectedTargetIdx];
+    const [r0, r1] = pub.publicRevealCards;
+    container.innerHTML = '<div class="modal-backdrop"><div class="modal-box"><div class="modal-title">' + (pub.selectedCardRank===9?'【9】皇帝：公開処刑':'【1】少年（2枚目）：公開処刑') + '</div>'
+      + '<div class="modal-desc">' + escapeHtml(target.name) + ' の手札が公開されました！<br>' + (isMyTurn ? '<strong>捨てさせるカードを1枚選んでください。</strong>' : escapeHtml(actor.name) + ' が選択中...') + '</div>'
+      + '<div class="modal-cards-row">' + createCardHTML(r0, 'card-size-lg', { clickable:isMyTurn, onClickAttr:isMyTurn?'onclick="onExecutionPick(0)"':'' })
+      + createCardHTML(r1, 'card-size-lg', { clickable:isMyTurn, onClickAttr:isMyTurn?'onclick="onExecutionPick(1)"':'' }) + '</div></div></div>';
+    return;
+  }
+
+  if (pub.phase === 'WAIT_ACK' && (pub.requiredAckIds || []).includes(me.id) && !(pub.ackedIds || {})[me.id] && priv.secretModal) {
+    const m = priv.secretModal;
+    if (m.type === 'DUEL') {
+      if (m.needPassShield && !viewState.localDuelRevealed) {
+        container.innerHTML = '<div class="modal-backdrop"><div class="modal-box"><div class="modal-title">' + escapeHtml(m.title) + '</div>'
+          + '<div class="modal-desc">これから <strong>' + escapeHtml(m.p1Name) + '</strong> と <strong>' + escapeHtml(m.p2Name) + '</strong> の手札を非公開で見せ合います。<br>他のプレイヤーは画面を見ないでください。</div>'
+          + '<button class="btn btn-primary" onclick="revealPassDuelModal()">2人だけで手札を見る</button></div></div>';
+      } else {
+        container.innerHTML = '<div class="modal-backdrop"><div class="modal-box"><div class="modal-title">' + escapeHtml(m.title) + '</div>'
+          + '<div class="modal-cards-row" style="align-items:center;"><div style="display:flex;flex-direction:column;align-items:center;gap:6px;"><div style="font-weight:700;color:var(--gold-light);">' + escapeHtml(m.p1Name) + '</div>' + createCardHTML(m.p1Rank, 'card-size-lg') + '</div>'
+          + '<div style="font-family:\'Cinzel\',serif;font-size:1.5rem;color:var(--gold);font-weight:800;">VS</div>'
+          + '<div style="display:flex;flex-direction:column;align-items:center;gap:6px;"><div style="font-weight:700;color:var(--gold-light);">' + escapeHtml(m.p2Name) + '</div>' + createCardHTML(m.p2Rank, 'card-size-lg') + '</div></div>'
+          + '<div class="modal-desc" style="font-weight:700;color:#fff;">' + escapeHtml(m.resultMsg) + '</div>'
+          + '<button class="btn btn-primary" onclick="onAckModal()">次へ進む</button></div></div>';
+      }
+      return;
+    }
+    container.innerHTML = '<div class="modal-backdrop"><div class="modal-box"><div class="modal-title">' + escapeHtml(m.title) + '</div>'
+      + '<div class="modal-desc">' + m.desc + '</div>'
+      + (m.cards?.length ? '<div class="modal-cards-row">' + m.cards.map(r => createCardHTML(r, 'card-size-lg')).join('') + '</div>' : '')
+      + (m.footer ? '<div style="font-size:0.86rem;color:var(--gold-light);font-weight:700;">' + escapeHtml(m.footer) + '</div>' : '')
+      + '<button class="btn btn-primary" onclick="onAckModal()">OK</button></div></div>';
+    return;
+  }
+
+  if (!container.querySelector('[data-manual="1"]')) container.innerHTML = '';
 }
 
 function showResultModal() {
-  const { headline, reasonText, winners, isDraw } = state.winnerInfo;
-  const container = document.getElementById('modalContainer');
-
-  const rowsHTML = state.players.map(p => {
-    const isWinner = !isDraw && winners.some(w => w.id === p.id);
-    const handCard = p.hand[0];
-    return `
-      <div class="result-row ${isWinner ? 'winner' : ''}">
-        <div style="text-align:left;">
-          <div style="font-weight:700; font-size:1rem;">
-            ${isWinner ? '👑 ' : ''}${p.name}
-            ${!p.alive ? '<span class="badge badge-dead" style="margin-left:6px;">脱落</span>' : ''}
-          </div>
-          <div style="font-size:0.8rem; color:var(--text-muted); margin-top:2px;">
-            ${p.alive && handCard ? `最終手札：${cardLabel(handCard.rank)}` : '手札なし（脱落済み）'}
-          </div>
-        </div>
-        ${p.alive && handCard ? createCardHTML(handCard, 'card-size-sm') : ''}
-      </div>
-    `;
+  const pub = viewState.pub, w = pub.winnerInfo; if (!w) return;
+  const rows = pub.playersPublic.map(p => {
+    const isWin = !w.isDraw && (w.winners || []).includes(p.id), rank = w.finalHands ? w.finalHands[p.id] : null;
+    return '<div class="result-row ' + (isWin?'winner':'') + '"><div style="text-align:left;"><div style="font-weight:700;font-size:1rem;">'
+      + (isWin?'👑 ':'') + escapeHtml(p.name) + (!p.alive?' <span class="badge badge-dead">脱落</span>':'')
+      + '</div><div style="font-size:0.8rem;color:var(--text-muted);margin-top:2px;">' + (p.alive && rank ? '最終手札：' + cardLabel(rank) : '手札なし（脱落済み）') + '</div></div>'
+      + (p.alive && rank ? createCardHTML(rank, 'card-size-sm') : '') + '</div>';
   }).join('');
+  const reinc = w.unusedReincarnationRank ? '<div style="font-size:0.8rem;color:var(--text-muted);">未使用の転生札：' + cardLabel(w.unusedReincarnationRank) + '</div>'
+    : '<div style="font-size:0.8rem;color:var(--gold-light);">転生札はゲーム中に使用されました</div>';
+  const btns = viewState.isOnline
+    ? (viewState.isHost ? '<button class="btn btn-primary" onclick="playAgainOnline()">同じメンバーでもう一度</button><button class="btn" onclick="leaveRoom(false)">部屋を出る</button>'
+      : '<div style="font-size:0.82rem;color:var(--text-muted);">ホストの開始待ち、または退出できます</div><button class="btn" onclick="leaveRoom(false)">部屋を出る</button>')
+    : '<button class="btn btn-primary" onclick="closeModal();startOfflineGame(\'' + viewState.mode + '\');">同じ設定でもう一度</button><button class="btn" onclick="closeModal();renderSetup();">ロビーへ戻る</button>';
 
-  const reincarnationHTML = state.reincarnationCard
-    ? `<div style="font-size:0.8rem; color:var(--text-muted); margin-top:4px;">未使用だった転生札：${cardLabel(state.reincarnationCard.rank)}</div>`
-    : `<div style="font-size:0.8rem; color:var(--gold-light); margin-top:4px;">転生札はゲーム内で使用されました</div>`;
-
-  container.innerHTML = `
-    <div class="modal-backdrop">
-      <div class="modal-box">
-        <div class="modal-title" style="font-size:1.5rem;">${headline}</div>
-        <div class="modal-desc">${reasonText}</div>
-        <div class="result-players">${rowsHTML}</div>
-        ${reincarnationHTML}
-        <div style="display:flex; gap:10px; justify-content:center; margin-top:8px;">
-          <button class="btn btn-primary" onclick="startNewGame()">同じ設定でもう一度</button>
-          <button class="btn" onclick="closeModal(); renderSetup();">設定画面へ</button>
-        </div>
-      </div>
-    </div>
-  `;
+  document.getElementById('modalContainer').innerHTML = '<div class="modal-backdrop"><div class="modal-box" data-manual="1">'
+    + '<div class="modal-title" style="font-size:1.45rem;">' + escapeHtml(w.headline) + '</div><div class="modal-desc">' + escapeHtml(w.reasonText) + '</div>'
+    + '<div class="result-players">' + rows + '</div>' + reinc
+    + '<div style="display:flex;gap:10px;justify-content:center;flex-wrap:wrap;margin-top:6px;">' + btns + '</div></div></div>';
 }
+window._openResult = showResultModal;
 
-// ==========================================
-// 10. CPU AI ロジック
-// ==========================================
-function clearPlayerMemory(targetId) {
-  state.players.forEach(p => {
-    if (p.knownCards && p.knownCards[targetId] !== undefined) {
-      delete p.knownCards[targetId];
-    }
-  });
+function closeModal() { document.getElementById('modalContainer').innerHTML = ''; }
+function showCardZoomModal(r) {
+  const c = CARDS_DATA[r];
+  document.getElementById('modalContainer').innerHTML = '<div class="modal-backdrop" onclick="closeModal()"><div class="modal-box" data-manual="1" onclick="event.stopPropagation()">'
+    + '<div class="modal-title">【' + c.rank + '】' + c.name + '：' + c.sub + '（全' + c.count + '枚）</div><div class="modal-cards-row">' + createCardHTML(r, 'card-size-lg') + '</div>'
+    + '<div class="modal-desc">' + c.desc + '</div><button class="btn" onclick="closeModal()">閉じる</button></div></div>';
 }
-
-function updateMemoryOnCardPlayed(actorId, playedRank) {
-  state.players.forEach(p => {
-    if (p.knownCards && p.knownCards[actorId] !== undefined) {
-      // 記憶していたカードをそのまま出したならもう持っていない。違うカードを出したなら50%以上の確率で残している可能性もあるが、ドローした方を残したかもしれないのでhard以外はクリア、hardでも「引いたターン後」なら残存確信度を下げるかクリア
-      if (p.knownCards[actorId] === playedRank) {
-        delete p.knownCards[actorId];
-      } else if (settings.cpuLevel === 'normal') {
-        delete p.knownCards[actorId];
-      }
-      // hard時は「手札をキープした」とみなして記憶維持（ブラフで外れることも含めてリアルな読み合い！）
-    }
-  });
-}
-
-function getRemainingCardCounts(viewer) {
-  const counts = {};
-  for (let r = 1; r <= 10; r++) counts[r] = CARDS_DATA[r].count;
-  // 捨て札を減算
-  state.players.forEach(p => {
-    p.discards.forEach(c => { counts[c.rank]--; });
-  });
-  // 自分の手札を減算
-  viewer.hand.forEach(c => { counts[c.rank]--; });
-  return counts;
-}
-
-function chooseBestSageCard(cpu, drawnCards) {
-  let bestIdx = 0;
-  let bestScore = -999;
-  const boyOnField = getFieldCardCount(1) > 0;
-
-  drawnCards.forEach((c, idx) => {
-    let score = c.rank * 10;
-    if (c.rank === 10) score += 25;
-    if (c.rank === 9) score += 20;
-    if (c.rank === 4) score += 12;
-    if (c.rank === 1 && !boyOnField) score -= 5;
-    if (score > bestScore) {
-      bestScore = score;
-      bestIdx = idx;
-    }
-  });
-  return bestIdx;
-}
-
-function executeCpuTurn() {
-  const cpu = state.players[state.currentPlayerIdx];
-  if (!cpu || !cpu.alive || state.phase !== 'PLAY_CARD') return;
-
-  const [c1, c2] = cpu.hand;
-  let chosen = null;
-
-  // ルール上 10(英雄) は出せない
-  if (c1.rank === 10) chosen = c2;
-  else if (c2.rank === 10) chosen = c1;
-  else {
-    chosen = pickBestCpuPlay(cpu, c1, c2);
-  }
-
-  playCard(cpu, chosen);
-}
-
-function pickBestCpuPlay(cpu, c1, c2) {
-  if (settings.cpuLevel === 'normal') {
-    // ランダム寄りだが明らかに強い方(8,9)を残しやすい
-    return c1.rank <= c2.rank ? c1 : c2;
-  }
-
-  const others = state.players.filter(p => p.alive && p.id !== cpu.id);
-  const unprotectedOthers = others.filter(p => !p.protected);
-  const boyOnField = getFieldCardCount(1) > 0;
-  const nobleOnField = getFieldCardCount(6) > 0;
-
-  const scorePlay = (playC, keepC) => {
-    let score = -keepC.rank * 2; // 基本は高い数字を残したい（ただし効果価値を加点）
-    score += (10 - playC.rank) * 3; // 低いカードほど出しやすい
-
-    // 兵士で誰かのカードを知っているなら大チャンス
-    if (playC.rank === 2) {
-      const hitTarget = unprotectedOthers.find(t => cpu.knownCards[t.id] !== undefined);
-      if (hitTarget) score += 45;
-    }
-
-    // 貴族：自分が保持するカードより相手が弱いと分かっているなら最強、自分の方が弱そうなら危険
-    if (playC.rank === 6) {
-      if (settings.nobleRule === 'new' && !nobleOnField) {
-        score += 5; // 対面だけなら安全
-      } else {
-        const weakTarget = unprotectedOthers.find(t => cpu.knownCards[t.id] !== undefined && cpu.knownCards[t.id] < keepC.rank);
-        if (weakTarget) score += 35;
-        else if (keepC.rank >= 8) score += 18;
-        else if (keepC.rank <= 4) score -= 22;
-      }
-    }
-
-    // 精霊：自分が弱い(1〜3)かつ誰かが強い(7〜10)なら交換したい！自分が強い(9,10)なら絶対交換したくない（ただし乙女に空振りできるなら別）
-    if (playC.rank === 8) {
-      const strongTarget = unprotectedOthers.find(t => cpu.knownCards[t.id] !== undefined && cpu.knownCards[t.id] > keepC.rank);
-      if (strongTarget) score += 38;
-      else if (keepC.rank >= 9) {
-        const shielded = others.find(t => t.protected);
-        score += shielded ? 8 : -40;
-      } else if (keepC.rank <= 3) {
-        score += 15;
-      }
-    }
-
-    // 乙女・賢者・占師は序盤〜中盤安定
-    if (playC.rank === 4) score += 22;
-    if (playC.rank === 7) score += state.deck.length > 2 ? 18 : -10;
-    if (playC.rank === 3) score += 16;
-
-    // 皇帝：自分が強いなら残したいが、相手を処刑できる強いカード
-    if (playC.rank === 9) {
-      if (state.deck.length === 0 && keepC.rank >= 8) score += 30;
-      else if (unprotectedOthers.some(t => cpu.knownCards[t.id] === 10)) score += 50;
-      else score += 6;
-    }
-
-    // 少年1枚目は捨て札になりやすいが温存もあり
-    if (playC.rank === 1 && !boyOnField) score += 10;
-    if (playC.rank === 1 && boyOnField) score += 24;
-
-    return score;
-  };
-
-  return scorePlay(c1, c2) >= scorePlay(c2, c1) ? c1 : c2;
-}
-
-function chooseCpuTarget(cpu, card, context) {
-  const others = state.players.filter(p => p.alive && p.id !== cpu.id);
-  const unprotected = others.filter(p => !p.protected);
-  const keepRank = cpu.hand[0] ? cpu.hand[0].rank : 0;
-
-  if (settings.cpuLevel === 'normal' || unprotected.length === 0) {
-    return others[Math.floor(Math.random() * others.length)];
-  }
-
-  // 精霊(8)で自分が9か10を持っている場合、わざと乙女中の相手に空振りさせる
-  if (card.rank === 8 && keepRank >= 9) {
-    const shielded = others.find(p => p.protected);
-    if (shielded) return shielded;
-  }
-
-  // 貴族(6)で自分が弱い場合も、わざと乙女中に空振りさせる
-  if (card.rank === 6 && !(settings.nobleRule === 'new' && context.nobleCountBefore === 0) && keepRank <= 3) {
-    const shielded = others.find(p => p.protected);
-    if (shielded) return shielded;
-  }
-
-  // 兵士(2)：記憶している相手を最優先
-  if (card.rank === 2) {
-    const known = unprotected.find(t => cpu.knownCards[t.id] !== undefined);
-    if (known) return known;
-  }
-
-  // 貴族(6)：自分が勝てる記憶がある相手を狙う
-  if (card.rank === 6) {
-    const winnable = unprotected.find(t => cpu.knownCards[t.id] !== undefined && cpu.knownCards[t.id] < keepRank);
-    if (winnable) return winnable;
-  }
-
-  // 精霊(8)：高いカードを持っていると知っている相手を狙う
-  if (card.rank === 8) {
-    let bestT = null;
-    let bestR = keepRank;
-    unprotected.forEach(t => {
-      if (cpu.knownCards[t.id] !== undefined && cpu.knownCards[t.id] > bestR) {
-        bestR = cpu.knownCards[t.id];
-        bestT = t;
-      }
-    });
-    if (bestT) return bestT;
-  }
-
-  // 皇帝(9)：10を持っていると知っている相手を処刑！
-  if (card.rank === 9) {
-    const heroHolder = unprotected.find(t => cpu.knownCards[t.id] === 10);
-    if (heroHolder) return heroHolder;
-  }
-
-  // 占師(3)：まだ手札を知らない相手を優先
-  if (card.rank === 3) {
-    const unknown = unprotected.find(t => cpu.knownCards[t.id] === undefined);
-    if (unknown) return unknown;
-  }
-
-  return unprotected[Math.floor(Math.random() * unprotected.length)];
-}
-
-function chooseCpuSoldierGuess(cpu, target) {
-  if (settings.cpuLevel === 'hard' && cpu.knownCards[target.id] !== undefined) {
-    return cpu.knownCards[target.id];
-  }
-
-  // カウンティングして残り枚数が多い上位ランク・危険ランクから重み付き抽選
-  const counts = getRemainingCardCounts(cpu);
-  const candidates = [];
-  for (let r = 1; r <= 10; r++) {
-    for (let k = 0; k < Math.max(0, counts[r]); k++) {
-      // 高数字ほど手札に残されやすいため、重みを少し調整
-      candidates.push(r);
-      if (settings.cpuLevel === 'hard' && r >= 6) candidates.push(r);
-    }
-  }
-  if (candidates.length === 0) return Math.floor(Math.random() * 10) + 1;
-  return candidates[Math.floor(Math.random() * candidates.length)];
-}
-
-// ==========================================
-// 11. 画面描画（UI）
-// ==========================================
-function renderGameBoard() {
-  const root = document.getElementById('appRoot');
-  const curPlayer = state.players[state.currentPlayerIdx];
-
-  // パス＆プレイの中継画面
-  if (state.phase === 'PASS_SCREEN') {
-    root.innerHTML = `
-      <div class="pass-screen">
-        <div style="font-size:0.9rem; color:var(--text-muted); letter-spacing:0.1em;">PASS & PLAY</div>
-        <h2 style="font-size:1.8rem; color:var(--gold-light);">${curPlayer.name} のターンです</h2>
-        <p style="color:var(--text-main); max-width:400px; line-height:1.6;">
-          他のプレイヤーに画面が見えない状態にしてから、下のボタンを押してください。
-        </p>
-        <button class="btn btn-primary" style="padding:14px 32px; font-size:1.05rem;" onclick="proceedFromPassScreen()">
-          手札を確認してターン開始
-        </button>
-      </div>
-    `;
-    return;
-  }
-
-  // 下部に表示する「自分」視点プレイヤーを決定
-  // CPU戦なら常に Player 0、パス＆プレイなら現在の手番プレイヤー
-  const viewPlayer = settings.mode === 'cpu'
-    ? state.players[0]
-    : curPlayer;
-
-  const opponents = state.players.filter(p => p.id !== viewPlayer.id);
-  const isSelectingTarget = (state.phase === 'SELECT_TARGET' && curPlayer.id === viewPlayer.id);
-  const boyFieldCount = getFieldCardCount(1);
-
-  // プロンプト文章生成
-  let promptText = '';
-  if (state.phase === 'GAME_OVER') {
-    promptText = state.winnerInfo ? state.winnerInfo.headline : 'ゲーム終了';
-  } else if (isSelectingTarget) {
-    promptText = `${cardLabel(state.selectedCard.rank)} を使用！対象となるプレイヤーをクリックしてください。`;
-  } else if (curPlayer.id === viewPlayer.id && state.phase === 'PLAY_CARD') {
-    promptText = `あなたの番です：2枚の手札から使用するカードを選んでください。`;
-  } else if (!curPlayer.isHuman) {
-    promptText = `${curPlayer.name} が思考中...`;
-  } else {
-    promptText = `${curPlayer.name} の手番です。`;
-  }
-
-  // 相手エリアHTML
-  const opponentsHTML = opponents.map(opp => {
-    const isTurn = (opp.id === curPlayer.id && state.phase !== 'GAME_OVER');
-    const canTarget = isSelectingTarget && opp.alive;
-    return `
-      <div class="player-card-panel ${isTurn ? 'active-turn' : ''} ${canTarget ? 'targetable' : ''} ${!opp.alive ? 'eliminated' : ''}"
-           ${canTarget ? `onclick="onSelectTargetClick(${opp.id})"` : ''}>
-        <div class="player-header">
-          <div class="player-name">
-            <span>${opp.isHuman ? '👤' : '🤖'} ${opp.name}</span>
-          </div>
-          <div class="badges">
-            ${isTurn ? '<span class="badge badge-turn">手番</span>' : ''}
-            ${opp.protected ? '<span class="badge badge-shield">🛡 守護中</span>' : ''}
-            ${opp.sageActive ? '<span class="badge badge-sage">📖 賢者予約</span>' : ''}
-            ${!opp.alive ? '<span class="badge badge-dead">脱落</span>' : ''}
-          </div>
-        </div>
-        <div class="opponent-body">
-          <div class="mini-hand-area">
-            ${opp.alive
-              ? opp.hand.map(() => createCardHTML(null, 'card-size-sm', { faceDown: true })).join('')
-              : '<span style="font-size:0.7rem;color:var(--text-muted);">手札0</span>'
-            }
-          </div>
-          <div class="discard-strip">
-            ${opp.discards.length > 0
-              ? opp.discards.map(c => createCardHTML(c, 'card-size-sm', {
-                  clickable: true,
-                  onClickAttr: `onclick="event.stopPropagation(); showCardZoomModal(${c.rank})"`
-                })).join('')
-              : '<span class="discard-empty">捨て札なし</span>'
-            }
-          </div>
-        </div>
-      </div>
-    `;
-  }).join('');
-
-  // 中央テーブルHTML
-  const reincarnationHTML = state.reincarnationCard
-    ? createCardHTML(null, 'card-size-sm', { faceDown: true, extraClass: 'reincarnation-card' })
-    : createCardHTML(null, 'card-size-sm', { faceDown: true, extraClass: 'reincarnation-card reincarnation-used' });
-
-  const centerHTML = `
-    <div class="center-table">
-      <div class="deck-zone">
-        <div class="pile-box">
-          <div class="deck-count-badge">${state.deck.length}</div>
-          ${state.deck.length > 0
-            ? createCardHTML(null, 'card-size-sm', { faceDown: true })
-            : `<div class="card card-size-sm" style="border-style:dashed;opacity:0.3;display:flex;align-items:center;justify-content:center;font-size:0.7rem;">0</div>`
-          }
-          <div class="pile-label">山札</div>
-        </div>
-        <div class="pile-box">
-          <div class="reincarnation-wrapper">
-            ${reincarnationHTML}
-          </div>
-          <div class="pile-label">${state.reincarnationCard ? '転生札(待機)' : '転生札(済)'}</div>
-        </div>
-      </div>
-
-      <div class="status-banner">
-        <div class="phase-prompt">${promptText}</div>
-        <div class="last-action-box">${state.lastActionText}</div>
-        <div style="font-size:0.75rem; color:var(--text-muted); display:flex; gap:12px; flex-wrap:wrap;">
-          <span>【1】少年 場出済：${boyFieldCount}枚</span>
-          <span>【6】貴族 場出済：${getFieldCardCount(6)}枚 (${settings.nobleRule === 'new' ? '1枚目対面' : '標準'})</span>
-        </div>
-      </div>
-    </div>
-  `;
-
-  // 自分エリアHTML
-  const isSelfTurnPlay = (curPlayer.id === viewPlayer.id && state.phase === 'PLAY_CARD' && viewPlayer.alive);
-  const selfHandHTML = viewPlayer.alive
-    ? viewPlayer.hand.map(c => {
-        const isHero = c.rank === 10;
-        const canClick = isSelfTurnPlay && !isHero;
-        return createCardHTML(c, 'card-size-lg', {
-          clickable: canClick,
-          disabled: isSelfTurnPlay && isHero,
-          showUnplayableTag: isHero,
-          onClickAttr: canClick ? `onclick="onHumanCardClick(${c.id})"` : (isHero && isSelfTurnPlay ? `onclick="onHumanCardClick(${c.id})"` : ''),
-          hoverAttr: `onmouseenter="setHoverInfo(${c.rank})"`
-        });
-      }).join('')
-    : '<div style="color:var(--danger); font-weight:700;">あなたは脱落しました（観戦中）</div>';
-
-  const selfHTML = `
-    <div class="self-panel ${curPlayer.id === viewPlayer.id && state.phase !== 'GAME_OVER' ? 'active-turn' : ''}">
-      <div class="player-header">
-        <div class="player-name">
-          <span>👤 ${viewPlayer.name}</span>
-          ${isSelfTurnPlay ? '<span class="badge badge-turn">あなたの番</span>' : ''}
-          ${viewPlayer.protected ? '<span class="badge badge-shield">🛡 乙女の守護中</span>' : ''}
-          ${viewPlayer.sageActive ? '<span class="badge badge-sage">📖 次回賢者(3枚選択)</span>' : ''}
-          ${!viewPlayer.alive ? '<span class="badge badge-dead">脱落</span>' : ''}
-        </div>
-        ${state.phase === 'GAME_OVER' ? `<button class="btn btn-primary" onclick="showResultModal()">結果を見る</button>` : ''}
-      </div>
-
-      <div class="self-content">
-        <div class="self-hand">
-          ${selfHandHTML}
-        </div>
-        <div class="self-discards-box">
-          <div class="self-discards-title">あなたの捨て札（タップで効果確認）</div>
-          <div class="discard-strip">
-            ${viewPlayer.discards.length > 0
-              ? viewPlayer.discards.map(c => createCardHTML(c, 'card-size-sm', {
-                  clickable: true,
-                  onClickAttr: `onclick="showCardZoomModal(${c.rank})"`
-                })).join('')
-              : '<span class="discard-empty">捨て札なし</span>'
-            }
-          </div>
-        </div>
-      </div>
-
-      <div class="card-detail-toast" id="hoverInfoBox">${state.hoverInfoText}</div>
-    </div>
-  `;
-
-  root.innerHTML = `
-    <div class="game-board">
-      <div class="opponents-row">${opponentsHTML}</div>
-      ${centerHTML}
-      ${selfHTML}
-    </div>
-  `;
-}
-
-function setHoverInfo(rank) {
-  const c = CARDS_DATA[rank];
-  const text = `【${c.rank}】${c.name}（${c.sub}）：${c.desc}`;
-  state.hoverInfoText = text;
-  const el = document.getElementById('hoverInfoBox');
-  if (el) el.textContent = text;
-}
-
-// ==========================================
-// 12. サブモーダル（図鑑・ログ・カード拡大）
-// ==========================================
-function closeModal() {
-  document.getElementById('modalContainer').innerHTML = '';
-}
-
-function showCardZoomModal(rank) {
-  const c = CARDS_DATA[rank];
-  const container = document.getElementById('modalContainer');
-  container.innerHTML = `
-    <div class="modal-backdrop" onclick="closeModal()">
-      <div class="modal-box" onclick="event.stopPropagation()">
-        <div class="modal-title">【${c.rank}】${c.name}：${c.sub}（全${c.count}枚）</div>
-        <div class="modal-cards-row">
-          ${createCardHTML({ rank }, 'card-size-lg')}
-        </div>
-        <div class="modal-desc">${c.desc}</div>
-        <button class="btn" onclick="closeModal()">閉じる</button>
-      </div>
-    </div>
-  `;
-}
-
 function openLogsModal() {
-  const container = document.getElementById('modalContainer');
-  const itemsHTML = state.logs.map(l => `
-    <div class="log-item ${l.type}">${l.text}</div>
-  `).join('');
-
-  container.innerHTML = `
-    <div class="modal-backdrop" onclick="closeModal()">
-      <div class="modal-box" onclick="event.stopPropagation()">
-        <div class="modal-title">📜 対戦ログ</div>
-        <div class="log-list">${itemsHTML || '<div style="color:var(--text-muted);">ログはありません</div>'}</div>
-        <button class="btn" onclick="closeModal()">閉じる</button>
-      </div>
-    </div>
-  `;
+  const items = (viewState.pub?.logs || []).map(l => '<div class="log-item ' + l.type + '">' + escapeHtml(l.text) + '</div>').join('');
+  document.getElementById('modalContainer').innerHTML = '<div class="modal-backdrop" onclick="closeModal()"><div class="modal-box" data-manual="1" onclick="event.stopPropagation()">'
+    + '<div class="modal-title">📜 対戦ログ</div><div class="log-list">' + (items || '<div style="color:var(--text-muted);">ログはまだありません</div>') + '</div><button class="btn" onclick="closeModal()">閉じる</button></div></div>';
 }
-
 function openCatalogModal() {
-  const container = document.getElementById('modalContainer');
   let items = '';
   for (let r = 1; r <= 10; r++) {
     const c = CARDS_DATA[r];
-    items += `
-      <div class="catalog-item">
-        ${createCardHTML({ rank: r }, 'card-size-sm')}
-        <div class="catalog-info">
-          <div class="catalog-title">【${c.rank}】${c.name}：${c.sub} <span style="color:var(--text-muted);font-weight:400;">(${c.count}枚)</span></div>
-          <div>${c.desc}</div>
-        </div>
-      </div>
-    `;
+    items += '<div class="catalog-item">' + createCardHTML(r, 'card-size-sm') + '<div class="catalog-info"><div class="catalog-title">【' + c.rank + '】' + c.name + '：' + c.sub + ' <span style="color:var(--text-muted);font-weight:400;">(' + c.count + '枚)</span></div><div>' + c.desc + '</div></div></div>';
   }
-
-  container.innerHTML = `
-    <div class="modal-backdrop" onclick="closeModal()">
-      <div class="modal-box wide" onclick="event.stopPropagation()">
-        <div class="modal-title">📖 XENO ルール＆全10種カード一覧（計18枚）</div>
-        <div style="text-align:left; font-size:0.82rem; color:#d8d4ca; background:rgba(255,255,255,0.04); padding:10px; border-radius:8px; line-height:1.55;">
-          <strong>■ 基本ルール：</strong>各プレイヤー手札1枚＋転生札1枚を裏向き除外で開始。手番で山札から1枚引き、2枚のうち1枚を使用します。山札が尽きたら生存者の手札を公開し、最も大きい数字のプレイヤーが勝利します。<br>
-          <strong>■ 黄金律：</strong>効果が発動するのは自分の手番で使用した時のみ（他のカードの効果で捨てられた時や最終公開時は不発）。
-        </div>
-        <div class="catalog-grid">${items}</div>
-        <button class="btn btn-primary" onclick="closeModal()">閉じる</button>
-      </div>
-    </div>
-  `;
+  document.getElementById('modalContainer').innerHTML = '<div class="modal-backdrop" onclick="closeModal()"><div class="modal-box wide" data-manual="1" onclick="event.stopPropagation()">'
+    + '<div class="modal-title">📖 XENO ルール＆全10種カード一覧（計18枚）</div>'
+    + '<div style="text-align:left;font-size:0.82rem;color:#d8d4ca;background:rgba(255,255,255,0.04);padding:10px;border-radius:8px;line-height:1.55;">'
+    + '<strong>■ 基本ルール：</strong>各プレイヤー手札1枚＋転生札1枚を裏向き除外で開始。手番で山札から1枚引き、2枚のうち1枚を使用します。山札が尽きたら生存者の手札を公開し、最大数字のプレイヤーが勝利します。<br>'
+    + '<strong>■ 黄金律：</strong>効果が発動するのは自分の手番で使用した時のみ（他のカード効果で捨てられた時や最終公開時は不発）。</div>'
+    + '<div class="catalog-grid">' + items + '</div><button class="btn btn-primary" onclick="closeModal()">閉じる</button></div></div>';
 }
 
-// 初期描画
+Object.assign(window, {
+  handleImgError, selectLobbyTab, setSetting, createOnlineRoom, joinOnlineRoom, updateRoomSettings, leaveRoom,
+  startOfflineGame, startOnlineGame, playAgainOnline, confirmReset, proceedPassScreen, onSelectHandCard,
+  onConfirmPlayCard, onSelectTarget, onSageChoice, onSoldierGuess, onReaperPick, onExecutionPick,
+  onAckModal, revealPassDuelModal, closeModal, showCardZoomModal, openLogsModal, openCatalogModal, copyText
+});
+
 renderSetup();
 </script>
 </body>
