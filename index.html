@@ -365,7 +365,7 @@ async function attemptReconnectRoom(roomCode) {
       localStorage.removeItem('xeno_active_room'); renderSetup(); return;
     }
     if (meta.status === 'PLAYING') {
-      const leftSnap = await get(ref(fbDb, 'rooms/' + roomCode + '/leftUids/' + myUid));
+      const leftSnap = await get(ref(fbDb, 'rooms/' + roomCode + '/public/leftUids/' + myUid));
       if (leftSnap.exists() && leftSnap.val() === true) {
         localStorage.removeItem('xeno_active_room'); renderSetup(); return;
       }
@@ -488,18 +488,27 @@ async function createOnlineRoom() {
 
   let roomCode = customPin;
   try {
+    let oldList = [];
     if (roomCode) {
       const snap = await get(ref(fbDb, 'rooms/' + roomCode + '/meta'));
-      if (snap.exists() && !isRoomStaleOrReusable(snap.val())) {
-        if (!confirm('部屋番号「' + roomCode + '」は他のプレイヤーがオンラインで使用中です。\n古い部屋であれば上書きして新しく作りますが、本当に上書きしますか？')) {
-          return;
+      if (snap.exists()) {
+        const old = snap.val();
+        if (!isRoomStaleOrReusable(old)) {
+          if (!confirm('部屋番号「' + roomCode + '」は他のプレイヤーがオンラインで使用中です。\n古い部屋であれば上書きして新しく作りますが、本当に上書きしますか？')) {
+            return;
+          }
         }
+        oldList = old.playerList || [];
       }
     } else {
       for (let i = 0; i < 10; i++) {
         const c = String(Math.floor(1000 + Math.random() * 9000));
         const snap = await get(ref(fbDb, 'rooms/' + c + '/meta'));
-        if (!snap.exists() || isRoomStaleOrReusable(snap.val())) { roomCode = c; break; }
+        if (!snap.exists() || isRoomStaleOrReusable(snap.val())) {
+          roomCode = c;
+          if (snap.exists()) oldList = snap.val().playerList || [];
+          break;
+        }
       }
       if (!roomCode) roomCode = String(Math.floor(1000 + Math.random() * 9000));
     }
@@ -510,7 +519,15 @@ async function createOnlineRoom() {
       playerList: [{ uid: myUid, name: hostName, isCpu: false }]
     };
 
-    await set(ref(fbDb, 'rooms/' + roomCode), { meta: metaData });
+    const initUpdates = {
+      ['rooms/' + roomCode + '/meta']: metaData,
+      ['rooms/' + roomCode + '/public']: null,
+      ['rooms/' + roomCode + '/private/' + myUid]: null
+    };
+    oldList.forEach(p => {
+      if (p.uid && !p.isCpu) initUpdates['rooms/' + roomCode + '/private/' + p.uid] = null;
+    });
+    await update(ref(fbDb), initUpdates);
     await enterOnlineRoom(roomCode, metaData);
   } catch (err) { handleFirebaseOpError(err); }
 }
@@ -531,7 +548,7 @@ async function joinOnlineRoom() {
 
     if ((meta.playerList || []).some(p => p.uid === myUid)) {
       if (meta.status === 'PLAYING') {
-        const leftSnap = await get(ref(fbDb, 'rooms/' + pin + '/leftUids/' + myUid));
+        const leftSnap = await get(ref(fbDb, 'rooms/' + pin + '/public/leftUids/' + myUid));
         if (leftSnap.exists() && leftSnap.val() === true) {
           alert('この対戦からは既に途中退出しています。現在のゲームが終わるまでお待ちください。');
           return;
@@ -623,44 +640,40 @@ async function enterOnlineRoom(roomCode, initialMeta) {
 
 function attachHostListeners(roomCode) {
   unsubscribeHostListeners();
-  // 1) 独立ノード: actionRequest 監視
-  hostUnsubscribes.push(onValue(ref(fbDb, 'rooms/' + roomCode + '/actionRequest'), (snap) => {
+  hostUnsubscribes.push(onValue(ref(fbDb, 'rooms/' + roomCode + '/public/actionRequest'), (snap) => {
     if (!engine.active || !snap.exists()) return;
     const req = snap.val();
     if (!req || !req.reqId || req.reqId === engine.lastProcessedReqId) return;
     if (req.gameSeq && req.gameSeq !== engine.pub.gameSeq) {
-      set(ref(fbDb, 'rooms/' + roomCode + '/actionRequest'), null).catch(() => {});
+      set(ref(fbDb, 'rooms/' + roomCode + '/public/actionRequest'), null).catch(() => {});
       return;
     }
     const actorIdx = engine.pub.playersPublic.findIndex(p => p.uid === req.uid);
     if (actorIdx !== engine.pub.currentPlayerIdx) return;
 
     engine.lastProcessedReqId = req.reqId;
-    set(ref(fbDb, 'rooms/' + roomCode + '/actionRequest'), null).catch(() => {});
+    set(ref(fbDb, 'rooms/' + roomCode + '/public/actionRequest'), null).catch(() => {});
     dispatchPlayerAction(actorIdx, req.type, req.payload);
   }));
 
-  // 2) 独立ノード: acks 監視
-  hostUnsubscribes.push(onValue(ref(fbDb, 'rooms/' + roomCode + '/acks'), (snap) => {
+  hostUnsubscribes.push(onValue(ref(fbDb, 'rooms/' + roomCode + '/public/ackedIds'), (snap) => {
     if (!engine.active || engine.pub.phase !== 'WAIT_ACK') return;
     const acksObj = snap.exists() ? snap.val() : {};
     const curAckSeq = engine.pub.ackSeq || 1;
     let changed = false;
     (engine.pub.requiredAckIds || []).forEach(pid => {
-      if (acksObj[pid] === curAckSeq && !engine.pub.ackedIds[pid]) {
-        engine.pub.ackedIds[pid] = true;
+      if (acksObj[pid] === curAckSeq && engine.pub.ackedIds[pid] !== curAckSeq) {
+        engine.pub.ackedIds[pid] = curAckSeq;
         changed = true;
       }
     });
     if (changed) {
-      const allDone = (engine.pub.requiredAckIds || []).every(pid => !!engine.pub.ackedIds[pid]);
+      const allDone = (engine.pub.requiredAckIds || []).every(pid => engine.pub.ackedIds[pid] === curAckSeq);
       if (allDone) executeAfterAck();
-      else commitEngineState();
     }
   }));
 
-  // 3) 独立ノード: leftUids 監視
-  hostUnsubscribes.push(onValue(ref(fbDb, 'rooms/' + roomCode + '/leftUids'), (snap) => {
+  hostUnsubscribes.push(onValue(ref(fbDb, 'rooms/' + roomCode + '/public/leftUids'), (snap) => {
     if (!engine.active || !snap.exists()) return;
     handleHostLeftUids(snap.val());
   }));
@@ -674,6 +687,7 @@ function handleHostLeftUids(leftMap) {
   engine.pub.leftUids = { ...leftMap };
   let needUpdate = false;
   let turnEndedByLeave = false;
+  const curAckSeq = engine.pub.ackSeq || 1;
 
   newlyLeftUids.forEach(uid => {
     engine.handledLeftUids[uid] = true;
@@ -686,7 +700,7 @@ function handleHostLeftUids(leftMap) {
         needUpdate = true;
       }
       if (engine.pub.phase === 'WAIT_ACK' && (engine.pub.requiredAckIds || []).includes(pIdx)) {
-        engine.pub.ackedIds[pIdx] = true;
+        engine.pub.ackedIds[pIdx] = curAckSeq;
       }
       if (pIdx === engine.pub.currentPlayerIdx || pIdx === engine.pub.selectedTargetIdx) {
         turnEndedByLeave = true;
@@ -702,7 +716,7 @@ function handleHostLeftUids(leftMap) {
     }
     if (engine.pub.phase === 'WAIT_ACK') {
       const reqIds = engine.pub.requiredAckIds || [];
-      if (reqIds.length > 0 && reqIds.every(pid => !!engine.pub.ackedIds[pid])) {
+      if (reqIds.length > 0 && reqIds.every(pid => engine.pub.ackedIds[pid] === curAckSeq)) {
         executeAfterAck();
         return;
       }
@@ -736,8 +750,10 @@ function subscribeGameNodes(roomCode, meta) {
           engine.sessionId++;
           engine.secret = secSnap.val();
           engine.pub = pubSnap.val();
+          if (!engine.pub.ackedIds) engine.pub.ackedIds = {};
+          if (!engine.pub.leftUids) engine.pub.leftUids = {};
           engine.handledLeftUids = {};
-          if (engine.pub.leftUids) Object.keys(engine.pub.leftUids).forEach(u => { engine.handledLeftUids[u] = true; });
+          Object.keys(engine.pub.leftUids).forEach(u => { engine.handledLeftUids[u] = true; });
           settings.nobleRule = meta.nobleRule || 'std';
           settings.cpuLevel = meta.cpuLevel || 'hard';
 
@@ -846,19 +862,21 @@ async function returnToOnlineLobby() {
   clearActionPending();
   engine.active = false;
   const code = viewState.roomCode;
+  const pList = onlineLobbyMeta.playerList || [];
   const leftMap = viewState.pub?.leftUids || engine.pub?.leftUids || {};
-  const nextList = (onlineLobbyMeta.playerList || []).filter(p => !p.isCpu && !leftMap[p.uid]);
+  const nextList = pList.filter(p => !p.isCpu && !leftMap[p.uid]);
+
+  const lobbyUpdates = {
+    ['rooms/' + code + '/meta/status']: 'LOBBY',
+    ['rooms/' + code + '/meta/playerList']: nextList,
+    ['rooms/' + code + '/public']: null
+  };
+  pList.forEach(p => {
+    if (p.uid && !p.isCpu) lobbyUpdates['rooms/' + code + '/private/' + p.uid] = null;
+  });
 
   try {
-    await update(ref(fbDb), {
-      ['rooms/' + code + '/meta/status']: 'LOBBY',
-      ['rooms/' + code + '/meta/playerList']: nextList,
-      ['rooms/' + code + '/public']: null,
-      ['rooms/' + code + '/private']: null,
-      ['rooms/' + code + '/actionRequest']: null,
-      ['rooms/' + code + '/acks']: null,
-      ['rooms/' + code + '/leftUids']: null
-    });
+    await update(ref(fbDb), lobbyUpdates);
   } catch (e) { handleFirebaseOpError(e); }
 }
 
@@ -872,6 +890,7 @@ async function leaveRoom(silent) {
     if (!confirm(msg)) return;
   }
 
+  const pListSnapshot = onlineLobbyMeta?.playerList ? [...onlineLobbyMeta.playerList] : [];
   const wasLobby = onlineLobbyMeta?.status === 'LOBBY';
 
   unsubscribeFirebase();
@@ -890,7 +909,15 @@ async function leaveRoom(silent) {
           ['rooms/' + code + '/meta/hostOnline']: false
         });
         await new Promise(r => setTimeout(r, 300));
-        await set(ref(fbDb, 'rooms/' + code), null);
+        const cleanup = {
+          ['rooms/' + code + '/meta']: null,
+          ['rooms/' + code + '/public']: null,
+          ['rooms/' + code + '/private/' + myUid]: null
+        };
+        pListSnapshot.forEach(p => {
+          if (!p.isCpu && p.uid) cleanup['rooms/' + code + '/private/' + p.uid] = null;
+        });
+        await update(ref(fbDb), cleanup);
       } else {
         if (wasLobby) {
           await runTransaction(ref(fbDb, 'rooms/' + code + '/meta'), (curr) => {
@@ -900,7 +927,7 @@ async function leaveRoom(silent) {
             return curr;
           });
         } else {
-          await set(ref(fbDb, 'rooms/' + code + '/leftUids/' + myUid), true);
+          await set(ref(fbDb, 'rooms/' + code + '/public/leftUids/' + myUid), true);
         }
         await set(ref(fbDb, 'rooms/' + code + '/private/' + myUid), null);
       }
@@ -1002,9 +1029,9 @@ function initializeEngineMatch(playersMeta, nobleRule, cpuLevel) {
 
   if (viewState.isOnline) {
     update(ref(fbDb), {
-      ['rooms/' + viewState.roomCode + '/actionRequest']: null,
-      ['rooms/' + viewState.roomCode + '/acks']: null,
-      ['rooms/' + viewState.roomCode + '/leftUids']: null
+      ['rooms/' + viewState.roomCode + '/public/actionRequest']: null,
+      ['rooms/' + viewState.roomCode + '/public/ackedIds']: null,
+      ['rooms/' + viewState.roomCode + '/public/leftUids']: null
     }).catch(() => {});
   }
   beginTurnInEngine();
@@ -1014,6 +1041,12 @@ function pushLog(text, type) {
   engine.pub.logs.unshift({ text, type: type || 'normal' });
   if (engine.pub.logs.length > 40) engine.pub.logs.length = 40;
 }
+
+const PUBLIC_STATE_KEYS = [
+  'gameSeq', 'ackSeq', 'phase', 'deckCount', 'reincarnationAvailable',
+  'currentPlayerIdx', 'selectedCardRank', 'selectedTargetIdx', 'publicRevealCards',
+  'playersPublic', 'logs', 'requiredAckIds', 'winnerInfo'
+];
 
 async function commitEngineState(clearAckNode) {
   if (!engine.active) return;
@@ -1030,8 +1063,12 @@ async function commitEngineState(clearAckNode) {
   }
 
   const rc = viewState.roomCode, updates = {};
-  updates['rooms/' + rc + '/public'] = engine.pub;
-  if (clearAckNode) updates['rooms/' + rc + '/acks'] = null;
+  // public丸ごと上書きせず各フィールド単位で更新し、actionRequest / ackedIds / leftUids との競合を防ぐ
+  PUBLIC_STATE_KEYS.forEach(k => {
+    updates['rooms/' + rc + '/public/' + k] = (engine.pub[k] === undefined ? null : engine.pub[k]);
+  });
+  if (clearAckNode) updates['rooms/' + rc + '/public/ackedIds'] = null;
+
   engine.pub.playersPublic.forEach((p, idx) => {
     if (!p.isCpu && !engine.handledLeftUids[p.uid]) {
       const priv = {
@@ -1379,7 +1416,7 @@ function executeAfterAck() {
   engine.secret.afterAckAction = null; engine.secret.privateModals = {};
   engine.pub.requiredAckIds = []; engine.pub.ackedIds = {};
   if (viewState.isOnline) {
-    set(ref(fbDb, 'rooms/' + viewState.roomCode + '/acks'), null).catch(() => {});
+    set(ref(fbDb, 'rooms/' + viewState.roomCode + '/public/ackedIds'), null).catch(() => {});
   }
   if (!action || action.type === 'END_TURN') endEngineTurn();
   else if (action.type === 'ELIMINATE') performElimination(action.ids, action.title, action.reasonHtml);
@@ -1493,7 +1530,7 @@ async function sendAction(type, payload) {
   setActionPending();
   if (uiMode === 'GAME' && viewState.pub) renderGameBoard();
   try {
-    await set(ref(fbDb, 'rooms/' + viewState.roomCode + '/actionRequest'), {
+    await set(ref(fbDb, 'rooms/' + viewState.roomCode + '/public/actionRequest'), {
       reqId: myUid + '_' + Date.now() + '_' + Math.random().toString(36).slice(2, 6),
       gameSeq: viewState.pub?.gameSeq || 0,
       uid: myUid,
@@ -1519,7 +1556,7 @@ async function onAckModal() {
     closeModal();
     const seq = viewState.pub?.ackSeq || 1;
     try {
-      await set(ref(fbDb, 'rooms/' + viewState.roomCode + '/acks/' + viewState.myPlayerId), seq);
+      await set(ref(fbDb, 'rooms/' + viewState.roomCode + '/public/ackedIds/' + viewState.myPlayerId), seq);
     } catch (e) {
       handleFirebaseOpError(e);
       renderActivePhaseModals();
@@ -1564,6 +1601,11 @@ function onReaperPick(idx) { onModalAction('REAPER_PICK', idx); }
 function onExecutionPick(idx) { onModalAction('EXECUTION_PICK', idx); }
 function revealPassDuelModal() { viewState.localDuelRevealed = true; renderActivePhaseModals(); }
 
+function isPlayerAcked(pub, pid) {
+  const val = (pub.ackedIds || {})[pid];
+  return viewState.isOnline ? (val === (pub.ackSeq || 1)) : !!val;
+}
+
 function renderGameBoard() {
   const pub = viewState.pub; if (!pub) return;
 
@@ -1596,7 +1638,7 @@ function renderGameBoard() {
   else if (isSelTarget) promptText = cardLabel(pub.selectedCardRank) + ' を使用！対象プレイヤーをタップしてください。';
   else if (isMyTurn && pub.phase === 'PLAY_CARD') promptText = 'あなたの番です：出すカードをタップして選択してください。';
   else if (pub.phase === 'WAIT_ACK') {
-    const wn = (pub.requiredAckIds || []).filter(id => !(pub.ackedIds || {})[id]).map(id => pub.playersPublic[id]?.name).filter(Boolean);
+    const wn = (pub.requiredAckIds || []).filter(id => !isPlayerAcked(pub, id)).map(id => pub.playersPublic[id]?.name).filter(Boolean);
     promptText = wn.length ? wn.join('・') + ' の確認待ち...' : '次の処理へ進んでいます...';
   }
 
@@ -1720,7 +1762,7 @@ function renderActivePhaseModals() {
     return;
   }
 
-  if (pub.phase === 'WAIT_ACK' && (pub.requiredAckIds || []).includes(me.id) && !(pub.ackedIds || {})[me.id] && priv.secretModal) {
+  if (pub.phase === 'WAIT_ACK' && (pub.requiredAckIds || []).includes(me.id) && !isPlayerAcked(pub, me.id) && priv.secretModal) {
     const m = priv.secretModal;
     if (m.type === 'DUEL') {
       if (m.needPassShield && !viewState.localDuelRevealed) {
