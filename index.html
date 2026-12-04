@@ -1,3 +1,4 @@
+
 <!DOCTYPE html>
 <html lang="ja">
 <head>
@@ -124,7 +125,9 @@
     .unplayable-tag { position: absolute; top: 6px; right: 6px; background: rgba(217,67,67,0.92); color: #fff; font-size: 0.62rem; padding: 2px 6px; border-radius: 4px; font-weight: 700; z-index: 2; }
     .card-fallback { width: 100%; height: 100%; display: flex; flex-direction: column; align-items: center; justify-content: center; background: radial-gradient(circle at top, #2c3242, #12151e); color: var(--gold-light); padding: 6px; text-align: center; }
     .card-fallback-rank { font-family: 'Cinzel', serif; font-size: 1.8rem; font-weight: 800; }
+    .card-fallback-name { font-size: 0.75rem; margin-top: 2px; }
     .card-size-sm .card-fallback-rank { font-size: 1rem; }
+    .card-size-sm .card-fallback-name { font-size: 0.56rem; margin-top: 1px; }
     .card-back-fallback { width: 100%; height: 100%; background: repeating-linear-gradient(45deg, #161b26, #161b26 6px, #1e2534 6px, #1e2534 12px); display: flex; align-items: center; justify-content: center; font-family: 'Cinzel', serif; color: var(--gold); font-size: 0.75rem; letter-spacing: 0.1em; }
     .modal-backdrop { position: fixed; inset: 0; background: rgba(4,6,10,0.85); backdrop-filter: blur(6px); display: flex; align-items: center; justify-content: center; z-index: 100; padding: 16px; }
     .modal-box { background: #141822; border: 1px solid var(--gold); border-radius: 14px; max-width: 560px; width: 100%; max-height: 90vh; overflow-y: auto; padding: 22px; box-shadow: 0 20px 60px rgba(0,0,0,0.88); display: flex; flex-direction: column; gap: 16px; text-align: center; }
@@ -187,8 +190,13 @@ const firebaseConfig = {
 
 let fbAuth = null, fbDb = null, myUid = null, fbStatus = 'connecting', fbErrorMsg = '';
 let uiMode = 'SETUP', setupTab = 'online';
-let metaUnsubscribe = null, gameUnsubscribes = [], hostUnsubscribes = [], onlineLobbyMeta = null, hostDisconnectRef = null;
-let actionPending = false, actionPendingTimer = null;
+let metaUnsubscribe = null, gameUnsubscribes = [], hostUnsubscribes = [], connectedUnsubscribe = null;
+let onlineLobbyMeta = null, hostDisconnectRef = null;
+let actionPending = false, actionPendingTimer = null, roomOpBusy = false, hostStartingGame = false;
+
+function safeStorageGet(k, fb) { try { const v = localStorage.getItem(k); return v !== null ? v : fb; } catch (e) { return fb; } }
+function safeStorageSet(k, v) { try { localStorage.setItem(k, v); } catch (e) {} }
+function safeStorageRemove(k) { try { localStorage.removeItem(k); } catch (e) {} }
 
 try {
   const fbApp = initializeApp(firebaseConfig);
@@ -221,7 +229,7 @@ const CARDS_DATA = {
 
 let settings = {
   playerCount: 3, nobleRule: 'std', cpuLevel: 'hard',
-  playerName: localStorage.getItem('xeno_player_name') || '', joinPin: ''
+  playerName: safeStorageGet('xeno_player_name', ''), joinPin: ''
 };
 
 let viewState = {
@@ -238,11 +246,13 @@ function handleImgError(imgEl, filename, isBack) {
   if (!imgEl.dataset.triedImages) { imgEl.dataset.triedImages = '1'; imgEl.src = './Images/' + filename; return; }
   const parent = imgEl.parentElement; if (!parent) return;
   imgEl.style.display = 'none';
+  const cap = parent.querySelector('.card-bottom-caption');
+  if (cap) cap.style.display = 'none';
   const fb = document.createElement('div');
   if (isBack) { fb.className = 'card-back-fallback'; fb.textContent = 'XENO'; }
   else {
     fb.className = 'card-fallback';
-    fb.innerHTML = '<div class="card-fallback-rank">' + (imgEl.dataset.rank || '?') + '</div><div style="font-size:0.75rem;margin-top:2px;">' + (imgEl.dataset.name || '') + '</div>';
+    fb.innerHTML = '<div class="card-fallback-rank">' + escapeHtml(imgEl.dataset.rank || '?') + '</div><div class="card-fallback-name">' + escapeHtml(imgEl.dataset.name || '') + '</div>';
   }
   parent.insertBefore(fb, imgEl);
 }
@@ -253,7 +263,9 @@ function createCardHTML(rankOrCard, sizeClass, opts) {
     return '<div class="card ' + sc + (o.clickable ? ' card-clickable' : '') + ' ' + (o.extraClass || '') + '" ' + (o.onClickAttr || '') + '>'
       + '<img src="./card_back.jpg" alt="Back" onerror="handleImgError(this,\'card_back.jpg\',true)"></div>';
   }
-  const rank = typeof rankOrCard === 'object' ? rankOrCard.rank : rankOrCard, info = CARDS_DATA[rank];
+  const rank = (rankOrCard && typeof rankOrCard === 'object') ? rankOrCard.rank : rankOrCard;
+  const info = CARDS_DATA[rank];
+  if (!info) return '';
   return '<div class="card ' + sc + (o.clickable ? ' card-clickable' : '') + (o.selected ? ' card-selected' : '') + (o.disabled ? ' card-disabled' : '') + ' ' + (o.extraClass || '') + '" ' + (o.onClickAttr || '') + '>'
     + (o.showUnplayableTag ? '<div class="unplayable-tag">使用不可</div>' : '')
     + '<img src="./' + info.img + '" alt="' + info.name + '" data-rank="' + info.rank + '" data-name="' + info.name + '" onerror="handleImgError(this,\'' + info.img + '\',false)">'
@@ -309,6 +321,7 @@ function unsubscribeGameNodes() {
 function unsubscribeFirebase() {
   if (metaUnsubscribe) { try { metaUnsubscribe(); } catch(e) {} metaUnsubscribe = null; }
   unsubscribeGameNodes();
+  if (connectedUnsubscribe) { try { connectedUnsubscribe(); } catch(e) {} connectedUnsubscribe = null; }
   if (hostDisconnectRef) { try { hostDisconnectRef.cancel(); } catch(e) {} hostDisconnectRef = null; }
 }
 
@@ -342,7 +355,7 @@ function resetClientState() {
 
 function onFirebaseReady() {
   const urlRoom = new URLSearchParams(window.location.search).get('room');
-  const savedRoom = localStorage.getItem('xeno_active_room');
+  const savedRoom = safeStorageGet('xeno_active_room', null);
 
   if (urlRoom && /^\d{4}$/.test(urlRoom) && urlRoom !== savedRoom) {
     settings.joinPin = urlRoom; setupTab = 'online';
@@ -359,27 +372,35 @@ function onFirebaseReady() {
 async function attemptReconnectRoom(roomCode) {
   try {
     const snap = await get(ref(fbDb, 'rooms/' + roomCode + '/meta'));
-    if (!snap.exists()) { localStorage.removeItem('xeno_active_room'); renderSetup(); return; }
+    if (!snap.exists()) { safeStorageRemove('xeno_active_room'); renderSetup(); return; }
     const meta = snap.val();
     if (meta.status === 'CLOSED' || !(meta.playerList || []).some(p => p.uid === myUid)) {
-      localStorage.removeItem('xeno_active_room'); renderSetup(); return;
+      safeStorageRemove('xeno_active_room'); renderSetup(); return;
     }
     if (meta.status === 'PLAYING') {
       const leftSnap = await get(ref(fbDb, 'rooms/' + roomCode + '/public/leftUids/' + myUid));
       if (leftSnap.exists() && leftSnap.val() === true) {
-        localStorage.removeItem('xeno_active_room'); renderSetup(); return;
+        safeStorageRemove('xeno_active_room'); renderSetup(); return;
       }
     }
     await enterOnlineRoom(roomCode, meta);
-  } catch (e) { localStorage.removeItem('xeno_active_room'); renderSetup(); }
+  } catch (e) { safeStorageRemove('xeno_active_room'); renderSetup(); }
 }
 
 function setupHostPresence(roomCode) {
-  if (hostDisconnectRef) { try { hostDisconnectRef.cancel(); } catch(e) {} }
+  if (connectedUnsubscribe) { try { connectedUnsubscribe(); } catch(e) {} connectedUnsubscribe = null; }
+  if (hostDisconnectRef) { try { hostDisconnectRef.cancel(); } catch(e) {} hostDisconnectRef = null; }
+  const connRef = ref(fbDb, '.info/connected');
   const hRef = ref(fbDb, 'rooms/' + roomCode + '/meta/hostOnline');
-  hostDisconnectRef = onDisconnect(hRef);
-  hostDisconnectRef.set(false);
-  set(hRef, true).catch(() => {});
+  connectedUnsubscribe = onValue(connRef, (snap) => {
+    if (!viewState.isOnline || !viewState.isHost || viewState.roomCode !== roomCode) return;
+    if (snap.val() === true) {
+      if (hostDisconnectRef) { try { hostDisconnectRef.cancel(); } catch(e) {} }
+      hostDisconnectRef = onDisconnect(hRef);
+      hostDisconnectRef.set(false);
+      set(hRef, true).catch(() => {});
+    }
+  });
 }
 
 function updateHeaderControls() {
@@ -460,15 +481,16 @@ function renderSetup() {
     + bodyHtml + '</div>';
 }
 
-window._syncNameInput = (v) => { settings.playerName = v; localStorage.setItem('xeno_player_name', v); };
+window._syncNameInput = (v) => { settings.playerName = v; safeStorageSet('xeno_player_name', v); };
 window._syncJoinPin = (v) => { settings.joinPin = v; };
 function selectLobbyTab(t) { setupTab = t; renderSetup(); }
 function setSetting(k, v) { settings[k] = v; renderSetup(); }
+function normalizePin(v) { return String(v || '').trim().replace(/[０-９]/g, ch => String.fromCharCode(ch.charCodeAt(0) - 0xFEE0)); }
 
 function getValidatedName(fb) {
   const inp = document.getElementById('inpPlayerName');
   const raw = (inp ? inp.value : settings.playerName).trim();
-  if (raw) { settings.playerName = raw; localStorage.setItem('xeno_player_name', raw); return raw; }
+  if (raw) { settings.playerName = raw; safeStorageSet('xeno_player_name', raw); return raw; }
   return fb;
 }
 
@@ -481,11 +503,12 @@ function isRoomStaleOrReusable(old) {
 }
 
 async function createOnlineRoom() {
-  if (fbStatus !== 'ready') return;
+  if (fbStatus !== 'ready' || roomOpBusy) return;
   const hostName = getValidatedName('プレイヤー1');
-  const customPin = (document.getElementById('inpCreatePin')?.value || '').trim();
+  const customPin = normalizePin(document.getElementById('inpCreatePin')?.value || '');
   if (customPin && !/^\d{4}$/.test(customPin)) { alert('パスワードは4桁の半角数字で入力してください。'); return; }
 
+  roomOpBusy = true;
   let roomCode = customPin;
   try {
     let oldList = [];
@@ -494,14 +517,13 @@ async function createOnlineRoom() {
       if (snap.exists()) {
         const old = snap.val();
         if (!isRoomStaleOrReusable(old)) {
-          if (!confirm('部屋番号「' + roomCode + '」は他のプレイヤーがオンラインで使用中です。\n古い部屋であれば上書きして新しく作りますが、本当に上書きしますか？')) {
-            return;
-          }
+          alert('部屋番号「' + roomCode + '」は他のプレイヤーが現在オンラインで使用中です。別の4桁番号をお試しください。');
+          return;
         }
         oldList = old.playerList || [];
       }
     } else {
-      for (let i = 0; i < 10; i++) {
+      for (let i = 0; i < 20; i++) {
         const c = String(Math.floor(1000 + Math.random() * 9000));
         const snap = await get(ref(fbDb, 'rooms/' + c + '/meta'));
         if (!snap.exists() || isRoomStaleOrReusable(snap.val())) {
@@ -510,7 +532,7 @@ async function createOnlineRoom() {
           break;
         }
       }
-      if (!roomCode) roomCode = String(Math.floor(1000 + Math.random() * 9000));
+      if (!roomCode) { alert('空き部屋が見つかりませんでした。もう一度お試しください。'); return; }
     }
 
     const metaData = {
@@ -530,14 +552,16 @@ async function createOnlineRoom() {
     await update(ref(fbDb), initUpdates);
     await enterOnlineRoom(roomCode, metaData);
   } catch (err) { handleFirebaseOpError(err); }
+  finally { roomOpBusy = false; }
 }
 
 async function joinOnlineRoom() {
-  if (fbStatus !== 'ready') return;
-  const pin = (document.getElementById('inpJoinPin')?.value || settings.joinPin || '').trim();
+  if (fbStatus !== 'ready' || roomOpBusy) return;
+  const pin = normalizePin(document.getElementById('inpJoinPin')?.value || settings.joinPin || '');
   if (!/^\d{4}$/.test(pin)) { alert('4桁の数字パスワードを正しく入力してください。'); return; }
   const guestName = getValidatedName('ゲスト');
 
+  roomOpBusy = true;
   try {
     const metaRef = ref(fbDb, 'rooms/' + pin + '/meta');
     const snap = await get(metaRef);
@@ -567,13 +591,20 @@ async function joinOnlineRoom() {
       const pList = curr.playerList || [];
       if (pList.some(p => p.uid === myUid)) return curr;
       if (pList.length >= curr.maxPlayers) return;
-      pList.push({ uid: myUid, name: guestName === 'ゲスト' ? 'プレイヤー' + (pList.length + 1) : guestName, isCpu: false });
+      let assignName = guestName;
+      if (guestName === 'ゲスト') {
+        let num = pList.length + 1;
+        while (pList.some(p => p.name === 'プレイヤー' + num)) num++;
+        assignName = 'プレイヤー' + num;
+      }
+      pList.push({ uid: myUid, name: assignName, isCpu: false });
       curr.playerList = pList;
       return curr;
     });
     if (!tx.committed || !tx.snapshot.exists()) { alert('入室できませんでした（満員になったか開始されました）。'); return; }
     await enterOnlineRoom(pin, tx.snapshot.val());
   } catch (err) { handleFirebaseOpError(err); }
+  finally { roomOpBusy = false; }
 }
 
 function handleFirebaseOpError(err) {
@@ -586,7 +617,7 @@ function handleFirebaseOpError(err) {
 async function enterOnlineRoom(roomCode, initialMeta) {
   unsubscribeFirebase();
   clearUrlRoomQuery();
-  localStorage.setItem('xeno_active_room', roomCode);
+  safeStorageSet('xeno_active_room', roomCode);
 
   viewState.isOnline = true;
   viewState.mode = 'online';
@@ -638,6 +669,56 @@ async function enterOnlineRoom(roomCode, initialMeta) {
   });
 }
 
+function toPlainMap(val) {
+  const out = {};
+  if (!val || typeof val !== 'object') return out;
+  Object.keys(val).forEach(k => {
+    if (val[k] !== undefined && val[k] !== null) out[k] = val[k];
+  });
+  return out;
+}
+
+function normalizeRestoredEngineState(rawSec, rawPub, meta) {
+  const pub = rawPub && typeof rawPub === 'object' ? rawPub : {};
+  pub.playersPublic = Array.isArray(pub.playersPublic) ? pub.playersPublic : Object.values(toPlainMap(pub.playersPublic));
+  pub.playersPublic.forEach(p => {
+    if (!Array.isArray(p.discards)) p.discards = [];
+  });
+  if (!Array.isArray(pub.logs)) pub.logs = [];
+  if (!Array.isArray(pub.requiredAckIds)) pub.requiredAckIds = [];
+  if (pub.publicRevealCards !== undefined && !Array.isArray(pub.publicRevealCards)) pub.publicRevealCards = null;
+  pub.leftUids = toPlainMap(pub.leftUids);
+  pub.ackedIds = {};
+  pub.nobleRule = pub.nobleRule || meta?.nobleRule || 'std';
+  pub.cpuLevel = pub.cpuLevel || meta?.cpuLevel || 'hard';
+
+  const sec = rawSec && typeof rawSec === 'object' ? rawSec : {};
+  sec.deck = Array.isArray(sec.deck) ? sec.deck : [];
+  if (sec.reincarnationCard === undefined) sec.reincarnationCard = null;
+  const handsMap = toPlainMap(sec.hands);
+  const cleanHands = {};
+  pub.playersPublic.forEach((_, idx) => {
+    cleanHands[idx] = Array.isArray(handsMap[idx]) ? handsMap[idx] : [];
+  });
+  sec.hands = cleanHands;
+
+  const rawMem = toPlainMap(sec.cpuMemories);
+  const cleanMem = {};
+  pub.playersPublic.forEach((p, idx) => {
+    if (p.isCpu) cleanMem[idx] = toPlainMap(rawMem[idx]);
+  });
+  sec.cpuMemories = cleanMem;
+
+  sec.privateModals = toPlainMap(sec.privateModals);
+  sec.handledLeftUids = toPlainMap(sec.handledLeftUids);
+  if (!Array.isArray(sec.sageChoices)) sec.sageChoices = null;
+  if (sec.pendingContext === undefined) sec.pendingContext = null;
+  if (sec.afterAckAction === undefined) sec.afterAckAction = null;
+  sec.clearAckOnNextCommit = !!sec.clearAckOnNextCommit;
+
+  return { sec, pub };
+}
+
 function attachHostListeners(roomCode) {
   unsubscribeHostListeners();
   hostUnsubscribes.push(onValue(ref(fbDb, 'rooms/' + roomCode + '/public/actionRequest'), (snap) => {
@@ -649,7 +730,10 @@ function attachHostListeners(roomCode) {
       return;
     }
     const actorIdx = engine.pub.playersPublic.findIndex(p => p.uid === req.uid);
-    if (actorIdx !== engine.pub.currentPlayerIdx) return;
+    if (actorIdx !== engine.pub.currentPlayerIdx) {
+      set(ref(fbDb, 'rooms/' + roomCode + '/public/actionRequest'), null).catch(() => {});
+      return;
+    }
 
     engine.lastProcessedReqId = req.reqId;
     set(ref(fbDb, 'rooms/' + roomCode + '/public/actionRequest'), null).catch(() => {});
@@ -660,16 +744,14 @@ function attachHostListeners(roomCode) {
     if (!engine.active || engine.pub.phase !== 'WAIT_ACK') return;
     const acksObj = snap.exists() ? snap.val() : {};
     const curAckSeq = engine.pub.ackSeq || 1;
-    let changed = false;
-    (engine.pub.requiredAckIds || []).forEach(pid => {
-      if (acksObj[pid] === curAckSeq && engine.pub.ackedIds[pid] !== curAckSeq) {
+    const reqIds = engine.pub.requiredAckIds || [];
+    reqIds.forEach(pid => {
+      if (acksObj[pid] === curAckSeq) {
         engine.pub.ackedIds[pid] = curAckSeq;
-        changed = true;
       }
     });
-    if (changed) {
-      const allDone = (engine.pub.requiredAckIds || []).every(pid => engine.pub.ackedIds[pid] === curAckSeq);
-      if (allDone) executeAfterAck();
+    if (reqIds.length === 0 || reqIds.every(pid => engine.pub.ackedIds[pid] === curAckSeq)) {
+      executeAfterAck();
     }
   }));
 
@@ -685,44 +767,69 @@ function handleHostLeftUids(leftMap) {
   if (newlyLeftUids.length === 0) return;
 
   engine.pub.leftUids = { ...leftMap };
+  if (engine.pub.phase === 'GAME_OVER') {
+    newlyLeftUids.forEach(u => { engine.handledLeftUids[u] = true; });
+    return;
+  }
+
   let needUpdate = false;
   let turnEndedByLeave = false;
   const curAckSeq = engine.pub.ackSeq || 1;
+  const wasWaitAck = (engine.pub.phase === 'WAIT_ACK');
 
   newlyLeftUids.forEach(uid => {
     engine.handledLeftUids[uid] = true;
     const pIdx = engine.pub.playersPublic.findIndex(p => p.uid === uid);
-    if (pIdx !== -1 && engine.pub.phase !== 'GAME_OVER') {
-      const p = engine.pub.playersPublic[pIdx];
-      if (p.alive) {
-        applyEliminationData([pIdx]);
-        pushLog('🚪 ' + p.name + ' が部屋を退出したため脱落しました。', 'important');
+    if (pIdx === -1) return;
+    const p = engine.pub.playersPublic[pIdx];
+
+    if (p.alive) {
+      if (engine.pub.phase === 'SAGE_CHOICE' && pIdx === engine.pub.currentPlayerIdx && engine.secret.sageChoices?.length > 0) {
+        engine.secret.sageChoices.forEach(c => engine.secret.deck.push(c));
+        shuffle(engine.secret.deck);
+        engine.secret.sageChoices = null;
+        engine.pub.deckCount = engine.secret.deck.length;
+      }
+      applyEliminationData([pIdx]);
+      pushLog('🚪 ' + p.name + ' が部屋を退出したため脱落しました。', 'important');
+      needUpdate = true;
+    }
+
+    if (wasWaitAck) {
+      if (Array.isArray(engine.pub.requiredAckIds) && engine.pub.requiredAckIds.includes(pIdx)) {
+        engine.pub.requiredAckIds = engine.pub.requiredAckIds.filter(id => id !== pIdx);
+        engine.pub.ackedIds[pIdx] = curAckSeq;
         needUpdate = true;
       }
-      if (engine.pub.phase === 'WAIT_ACK' && (engine.pub.requiredAckIds || []).includes(pIdx)) {
-        engine.pub.ackedIds[pIdx] = curAckSeq;
+      if (engine.secret.privateModals && engine.secret.privateModals[pIdx]) {
+        delete engine.secret.privateModals[pIdx];
       }
+    } else {
       if (pIdx === engine.pub.currentPlayerIdx || pIdx === engine.pub.selectedTargetIdx) {
         turnEndedByLeave = true;
+        needUpdate = true;
       }
     }
   });
 
-  if (needUpdate) {
-    engine.pub.publicRevealCards = null;
-    if (turnEndedByLeave || engine.pub.playersPublic.filter(p => p.alive).length <= 1) {
-      endEngineTurn();
+  if (!needUpdate) return;
+
+  if (wasWaitAck) {
+    const reqIds = engine.pub.requiredAckIds || [];
+    if (reqIds.length === 0 || reqIds.every(pid => engine.pub.ackedIds[pid] === curAckSeq)) {
+      executeAfterAck();
       return;
     }
-    if (engine.pub.phase === 'WAIT_ACK') {
-      const reqIds = engine.pub.requiredAckIds || [];
-      if (reqIds.length > 0 && reqIds.every(pid => engine.pub.ackedIds[pid] === curAckSeq)) {
-        executeAfterAck();
-        return;
-      }
-    }
     commitEngineState();
+    return;
   }
+
+  engine.pub.publicRevealCards = null;
+  if (turnEndedByLeave || engine.pub.playersPublic.filter(pl => pl.alive).length <= 1) {
+    endEngineTurn();
+    return;
+  }
+  commitEngineState();
 }
 
 function subscribeGameNodes(roomCode, meta) {
@@ -741,28 +848,28 @@ function subscribeGameNodes(roomCode, meta) {
   if (viewState.isHost) {
     if (engine.active) {
       attachHostListeners(roomCode);
-    } else {
+    } else if (!hostStartingGame) {
       get(ref(fbDb, 'rooms/' + roomCode + '/private/' + myUid + '/hostSecret')).then(async (secSnap) => {
-        if (uiMode !== 'GAME' || !viewState.isOnline) return;
+        if (engine.active || hostStartingGame || uiMode !== 'GAME' || !viewState.isOnline) return;
         const pubSnap = await get(ref(fbDb, 'rooms/' + roomCode + '/public'));
+        if (engine.active || hostStartingGame || uiMode !== 'GAME' || !viewState.isOnline) return;
         if (secSnap.exists() && pubSnap.exists()) {
+          const norm = normalizeRestoredEngineState(secSnap.val(), pubSnap.val(), meta);
           engine.active = true;
           engine.sessionId++;
-          engine.secret = secSnap.val();
-          engine.pub = pubSnap.val();
-          if (!engine.pub.ackedIds) engine.pub.ackedIds = {};
-          if (!engine.pub.leftUids) engine.pub.leftUids = {};
-          engine.handledLeftUids = {};
-          Object.keys(engine.pub.leftUids).forEach(u => { engine.handledLeftUids[u] = true; });
-          settings.nobleRule = meta.nobleRule || 'std';
-          settings.cpuLevel = meta.cpuLevel || 'hard';
+          engine.secret = norm.sec;
+          engine.pub = norm.pub;
+          engine.handledLeftUids = norm.sec.handledLeftUids;
+          settings.nobleRule = norm.pub.nobleRule;
+          settings.cpuLevel = norm.pub.cpuLevel;
 
           attachHostListeners(roomCode);
-          if (engine.pub.phase === 'PLAY_CARD' && engine.pub.playersPublic[engine.pub.currentPlayerIdx]?.isCpu) {
+          handleHostLeftUids(engine.pub.leftUids);
+          if (engine.active && engine.pub.phase === 'PLAY_CARD' && engine.pub.playersPublic[engine.pub.currentPlayerIdx]?.isCpu) {
             scheduleHostCpuTurn();
           }
         }
-      });
+      }).catch(e => console.error(e));
     }
   }
 
@@ -776,7 +883,7 @@ function subscribeGameNodes(roomCode, meta) {
     const pubData = snap.val();
     viewState.pub = pubData;
 
-    const sig = pubData.gameSeq + '_' + pubData.phase + '_' + pubData.currentPlayerIdx + '_' + pubData.deckCount + '_' + (pubData.logs?.length || 0);
+    const sig = pubData.gameSeq + '_' + pubData.phase + '_' + (pubData.ackSeq || 0) + '_' + pubData.currentPlayerIdx + '_' + (pubData.selectedCardRank || 0) + '_' + (pubData.selectedTargetIdx ?? -1) + '_' + pubData.deckCount + '_' + (pubData.logs?.length || 0) + '_' + (pubData.logs?.[0]?.text || '');
     if (sig !== viewState.lastPubSignature) {
       viewState.lastPubSignature = sig;
       clearActionPending();
@@ -802,23 +909,31 @@ function renderOnlineLobby() {
   const meta = onlineLobbyMeta;
   if (!meta) return;
   const list = meta.playerList || [];
-  const inviteUrl = window.location.origin + window.location.pathname + '?room=' + viewState.roomCode;
-
   let slotsHtml = '';
   for (let i = 0; i < meta.maxPlayers; i++) {
     const p = list[i];
-    slotsHtml += p
-      ? '<div class="lobby-slot"><span>' + (p.uid === meta.hostUid ? '👑 ' : '👤 ') + escapeHtml(p.name) + (p.uid === myUid ? ' <span class="badge badge-turn">あなた</span>' : '') + '</span><span style="font-size:0.76rem; color:var(--safe);">準備完了</span></div>'
-      : '<div class="lobby-slot empty"><span>⌛ 参加者を待っています...</span><span style="font-size:0.75rem;">空席</span></div>';
+    if (p) {
+      const canKick = viewState.isHost && p.uid !== myUid;
+      slotsHtml += '<div class="lobby-slot"><span>' + (p.uid === meta.hostUid ? '👑 ' : '👤 ') + escapeHtml(p.name) + (p.uid === myUid ? ' <span class="badge badge-turn">あなた</span>' : '') + '</span>'
+        + '<span style="display:inline-flex;align-items:center;gap:8px;"><span style="font-size:0.76rem; color:var(--safe);">準備完了</span>'
+        + (canKick ? '<button class="btn" style="padding:2px 8px;font-size:0.72rem;" onclick="kickLobbyPlayer(' + i + ')">退出させる</button>' : '')
+        + '</span></div>';
+    } else {
+      slotsHtml += '<div class="lobby-slot empty"><span>⌛ 参加者を待っています...</span><span style="font-size:0.75rem;">空席</span></div>';
+    }
   }
 
   const canFull = list.length === meta.maxPlayers;
+  const cpuLevel = meta.cpuLevel || 'hard';
   const hostControls = viewState.isHost
     ? '<div class="form-group" style="margin-top:12px;"><label class="form-label">プレイ人数設定</label><div class="option-grid">'
       + [2,3,4].map(n => '<button class="option-btn ' + (meta.maxPlayers===n?'active':'') + '" onclick="updateRoomSettings(\'maxPlayers\',' + n + ')">' + n + '人</button>').join('')
       + '</div></div><div class="form-group"><label class="form-label">【6】貴族のルール</label><div class="option-grid">'
       + '<button class="option-btn ' + (meta.nobleRule==='std'?'active':'') + '" onclick="updateRoomSettings(\'nobleRule\',\'std\')">標準（すべて決闘）</button>'
       + '<button class="option-btn ' + (meta.nobleRule==='new'?'active':'') + '" onclick="updateRoomSettings(\'nobleRule\',\'new\')">新ルール（1枚目：対面）</button></div></div>'
+      + (!canFull ? '<div class="form-group"><label class="form-label">CPU補充時の強さ</label><div class="option-grid">'
+        + '<button class="option-btn ' + (cpuLevel==='normal'?'active':'') + '" onclick="updateRoomSettings(\'cpuLevel\',\'normal\')">ふつう</button>'
+        + '<button class="option-btn ' + (cpuLevel==='hard'?'active':'') + '" onclick="updateRoomSettings(\'cpuLevel\',\'hard\')">つよい（記憶・推理）</button></div></div>' : '')
       + '<div style="display:flex; flex-direction:column; gap:8px; margin-top:10px;">'
       + (canFull
         ? '<button class="btn btn-primary" style="padding:13px; font-size:1.05rem;" onclick="startOnlineGame(false)">⚔ 対戦を開始する（' + list.length + '人）</button>'
@@ -834,53 +949,80 @@ function renderOnlineLobby() {
     + '<div class="room-code-display">' + viewState.roomCode + '</div>'
     + '<div style="display:flex; gap:8px; justify-content:center; margin-bottom:14px; flex-wrap:wrap;">'
     + '<button class="btn" onclick="copyText(\'' + viewState.roomCode + '\', this)">📋 4桁番号をコピー</button>'
-    + '<button class="btn" onclick="copyText(\'' + inviteUrl + '\', this)">🔗 招待URLをコピー</button></div>'
+    + '<button class="btn" onclick="copyInviteUrl(this)">🔗 招待URLをコピー</button></div>'
     + '<div class="lobby-players">' + slotsHtml + '</div>' + hostControls + exitBtn + '</div>';
+}
+
+function copyInviteUrl(btn) {
+  if (!viewState.roomCode) return;
+  const inviteUrl = window.location.origin + window.location.pathname + '?room=' + viewState.roomCode;
+  copyText(inviteUrl, btn);
 }
 
 async function updateRoomSettings(k, v) {
   if (!viewState.isHost || !viewState.roomCode) return;
   if (k === 'maxPlayers' && (onlineLobbyMeta.playerList || []).length > v) { alert('現在の参加人数より少なくはできません。'); return; }
-  await update(ref(fbDb, 'rooms/' + viewState.roomCode + '/meta'), { [k]: v });
+  try {
+    await update(ref(fbDb, 'rooms/' + viewState.roomCode + '/meta'), { [k]: v });
+  } catch (e) { handleFirebaseOpError(e); }
+}
+
+async function kickLobbyPlayer(slotIdx) {
+  if (!viewState.isHost || !viewState.roomCode || !onlineLobbyMeta || roomOpBusy) return;
+  const target = (onlineLobbyMeta.playerList || [])[slotIdx];
+  if (!target || target.uid === myUid) return;
+  if (!confirm(target.name + ' をロビーから退出させますか？')) return;
+  roomOpBusy = true;
+  try {
+    await runTransaction(ref(fbDb, 'rooms/' + viewState.roomCode + '/meta'), (curr) => {
+      if (curr === null || curr.status !== 'LOBBY') return curr;
+      curr.playerList = (curr.playerList || []).filter(p => p.uid !== target.uid);
+      return curr;
+    });
+  } catch (e) { handleFirebaseOpError(e); }
+  finally { roomOpBusy = false; }
 }
 
 function cleanupToSetup() {
-  localStorage.removeItem('xeno_active_room');
+  safeStorageRemove('xeno_active_room');
   settings.joinPin = '';
   clearUrlRoomQuery();
   renderSetup();
 }
 
 async function returnToOnlineLobby() {
-  if (!viewState.isHost || !viewState.roomCode || !onlineLobbyMeta) return;
+  if (!viewState.isHost || !viewState.roomCode || !onlineLobbyMeta || roomOpBusy) return;
   if (uiMode === 'GAME' && viewState.pub?.phase !== 'GAME_OVER') {
     if (!confirm('現在の対戦を中断し、全員を待機ロビーへ戻しますか？')) return;
   }
 
-  closeModal();
-  clearEngineTimers();
-  clearActionPending();
-  engine.active = false;
+  roomOpBusy = true;
   const code = viewState.roomCode;
-  const pList = onlineLobbyMeta.playerList || [];
-  const leftMap = viewState.pub?.leftUids || engine.pub?.leftUids || {};
-  const nextList = pList.filter(p => !p.isCpu && !leftMap[p.uid]);
-
-  const lobbyUpdates = {
-    ['rooms/' + code + '/meta/status']: 'LOBBY',
-    ['rooms/' + code + '/meta/playerList']: nextList,
-    ['rooms/' + code + '/public']: null
-  };
-  pList.forEach(p => {
-    if (p.uid && !p.isCpu) lobbyUpdates['rooms/' + code + '/private/' + p.uid] = null;
-  });
-
   try {
+    const leftSnap = await get(ref(fbDb, 'rooms/' + code + '/public/leftUids'));
+    const leftMap = leftSnap.exists() ? leftSnap.val() : (viewState.pub?.leftUids || engine.pub?.leftUids || {});
+    const pList = onlineLobbyMeta.playerList || [];
+    const nextList = pList.filter(p => !p.isCpu && !leftMap[p.uid]);
+
+    const lobbyUpdates = {
+      ['rooms/' + code + '/meta/status']: 'LOBBY',
+      ['rooms/' + code + '/meta/playerList']: nextList,
+      ['rooms/' + code + '/public']: null
+    };
+    pList.forEach(p => {
+      if (p.uid && !p.isCpu) lobbyUpdates['rooms/' + code + '/private/' + p.uid] = null;
+    });
     await update(ref(fbDb), lobbyUpdates);
+    closeModal();
+    clearEngineTimers();
+    clearActionPending();
+    engine.active = false;
   } catch (e) { handleFirebaseOpError(e); }
+  finally { roomOpBusy = false; }
 }
 
 async function leaveRoom(silent) {
+  if (roomOpBusy) return;
   const isHost = viewState.isHost;
   const code = viewState.roomCode;
   if (!silent) {
@@ -890,6 +1032,7 @@ async function leaveRoom(silent) {
     if (!confirm(msg)) return;
   }
 
+  roomOpBusy = true;
   const pListSnapshot = onlineLobbyMeta?.playerList ? [...onlineLobbyMeta.playerList] : [];
   const wasLobby = onlineLobbyMeta?.status === 'LOBBY';
 
@@ -897,7 +1040,7 @@ async function leaveRoom(silent) {
   clearEngineTimers();
   clearActionPending();
   engine.active = false;
-  localStorage.removeItem('xeno_active_room');
+  safeStorageRemove('xeno_active_room');
   settings.joinPin = '';
   clearUrlRoomQuery();
 
@@ -919,14 +1062,19 @@ async function leaveRoom(silent) {
         });
         await update(ref(fbDb), cleanup);
       } else {
+        let markedPlayingLeft = false;
         if (wasLobby) {
-          await runTransaction(ref(fbDb, 'rooms/' + code + '/meta'), (curr) => {
+          const tx = await runTransaction(ref(fbDb, 'rooms/' + code + '/meta'), (curr) => {
             if (curr === null) return null;
-            if (curr.status !== 'LOBBY') return curr;
+            if (curr.status !== 'LOBBY') return;
             curr.playerList = (curr.playerList || []).filter(p => p.uid !== myUid);
             return curr;
           });
-        } else {
+          if (!tx.committed && tx.snapshot.exists() && tx.snapshot.val().status === 'PLAYING') {
+            markedPlayingLeft = true;
+          }
+        }
+        if (!wasLobby || markedPlayingLeft) {
           await set(ref(fbDb, 'rooms/' + code + '/public/leftUids/' + myUid), true);
         }
         await set(ref(fbDb, 'rooms/' + code + '/private/' + myUid), null);
@@ -934,18 +1082,19 @@ async function leaveRoom(silent) {
     } catch (e) { console.error(e); }
   }
 
+  roomOpBusy = false;
   renderSetup();
 }
 
 function openHostMenuModal() {
   if (!viewState.isHost || !viewState.isOnline) return;
-  document.getElementById('modalContainer').innerHTML = '<div class="modal-backdrop" onclick="closeModal()"><div class="modal-box" data-manual="1" onclick="event.stopPropagation()">'
+  document.getElementById('modalContainer').innerHTML = '<div class="modal-backdrop" onclick="closeManualModal()"><div class="modal-box" data-manual="1" onclick="event.stopPropagation()">'
     + '<div class="modal-title">⚙ 部屋管理メニュー（部屋番号: ' + viewState.roomCode + '）</div>'
     + '<div class="modal-desc">対戦を終了して待機ロビーへ戻るか、部屋を完全に解散するかを選択できます。</div>'
     + '<div style="display:flex; flex-direction:column; gap:10px;">'
     + '<button class="btn btn-primary" style="padding:11px;" onclick="returnToOnlineLobby()">🏠 全員を待機ロビーへ戻す（設定変更・再招待）</button>'
-    + '<button class="btn btn-danger" style="padding:11px;" onclick="closeModal();leaveRoom(false);">🛑 部屋を解散して完全終了する</button>'
-    + '<button class="btn" style="padding:10px;" onclick="closeModal()">キャンセル</button>'
+    + '<button class="btn btn-danger" style="padding:11px;" onclick="leaveRoom(false);">🛑 部屋を解散して完全終了する</button>'
+    + '<button class="btn" style="padding:10px;" onclick="closeManualModal()">キャンセル</button>'
     + '</div></div></div>';
 }
 
@@ -977,34 +1126,62 @@ function startOfflineGame(mode) {
 }
 
 async function startOnlineGame(fillCpu) {
-  if (!viewState.isHost || !onlineLobbyMeta) return;
-  const meta = onlineLobbyMeta, list = [...(meta.playerList || [])];
-  if (fillCpu) {
-    let n = 1;
-    while (list.length < meta.maxPlayers) { list.push({ uid: 'cpu_' + n, name: 'CPU ' + n, isCpu: true }); n++; }
-  }
-  settings.nobleRule = meta.nobleRule || 'std'; settings.cpuLevel = meta.cpuLevel || 'hard';
-  await update(ref(fbDb, 'rooms/' + viewState.roomCode + '/meta'), { status: 'PLAYING', playerList: list });
-  initializeEngineMatch(list, settings.nobleRule, settings.cpuLevel);
+  if (!viewState.isHost || !onlineLobbyMeta || roomOpBusy) return;
+  roomOpBusy = true;
+  hostStartingGame = true;
+  try {
+    const tx = await runTransaction(ref(fbDb, 'rooms/' + viewState.roomCode + '/meta'), (curr) => {
+      if (curr === null) return null;
+      if (curr.status !== 'LOBBY') return;
+      const list = [...(curr.playerList || [])];
+      if (fillCpu) {
+        let n = 1;
+        while (list.length < curr.maxPlayers) {
+          list.push({ uid: 'cpu_' + n, name: 'CPU ' + n, isCpu: true });
+          n++;
+        }
+      } else if (list.length < curr.maxPlayers) {
+        return;
+      }
+      curr.status = 'PLAYING';
+      curr.playerList = list;
+      return curr;
+    });
+    if (!tx.committed || !tx.snapshot.exists()) {
+      alert('ゲームを開始できませんでした。');
+      return;
+    }
+    const finalMeta = tx.snapshot.val();
+    onlineLobbyMeta = finalMeta;
+    settings.nobleRule = finalMeta.nobleRule || 'std';
+    settings.cpuLevel = finalMeta.cpuLevel || 'hard';
+    initializeEngineMatch(finalMeta.playerList, settings.nobleRule, settings.cpuLevel);
+  } catch (e) { handleFirebaseOpError(e); }
+  finally { hostStartingGame = false; roomOpBusy = false; }
 }
 
 async function playAgainOnline() {
-  if (!viewState.isHost || !onlineLobbyMeta) return;
-  closeModal();
-  const leftMap = engine.pub?.leftUids || {};
-  const list = (onlineLobbyMeta.playerList || []).map(p => {
-    if (!p.isCpu && leftMap[p.uid]) {
-      return { uid: 'cpu_rep_' + p.uid.slice(0, 4), name: p.name + '(CPU交代)', isCpu: true };
-    }
-    return p;
-  });
-  await update(ref(fbDb, 'rooms/' + viewState.roomCode + '/meta'), { playerList: list });
-  initializeEngineMatch(list, onlineLobbyMeta.nobleRule || 'std', onlineLobbyMeta.cpuLevel || 'hard');
+  if (!viewState.isHost || !onlineLobbyMeta || roomOpBusy) return;
+  roomOpBusy = true;
+  try {
+    const leftSnap = await get(ref(fbDb, 'rooms/' + viewState.roomCode + '/public/leftUids'));
+    const leftMap = leftSnap.exists() ? leftSnap.val() : (engine.pub?.leftUids || {});
+    const list = (onlineLobbyMeta.playerList || []).map((p, idx) => {
+      if (!p.isCpu && leftMap[p.uid]) {
+        return { uid: 'cpu_rep_' + idx + '_' + p.uid.slice(0, 4), name: p.name + '(CPU交代)', isCpu: true };
+      }
+      return p;
+    });
+    closeModal();
+    await update(ref(fbDb, 'rooms/' + viewState.roomCode + '/meta'), { playerList: list });
+    initializeEngineMatch(list, onlineLobbyMeta.nobleRule || 'std', onlineLobbyMeta.cpuLevel || 'hard');
+  } catch (e) { handleFirebaseOpError(e); }
+  finally { roomOpBusy = false; }
 }
 
 function initializeEngineMatch(playersMeta, nobleRule, cpuLevel) {
   clearEngineTimers(); engine.active = true; engine.sessionId++;
-  engine.lastProcessedReqId = null; engine.handledLeftUids = {};
+  engine.lastProcessedReqId = null;
   settings.nobleRule = nobleRule; settings.cpuLevel = cpuLevel;
 
   const deck = []; let uidC = 1;
@@ -1019,22 +1196,25 @@ function initializeEngineMatch(playersMeta, nobleRule, cpuLevel) {
   });
   const reincarnationCard = deck.pop();
 
-  engine.secret = { deck, reincarnationCard, hands, sageChoices: null, cpuMemories, privateModals: {}, pendingContext: null, afterAckAction: null };
+  const handledLeftUids = {};
+  engine.handledLeftUids = handledLeftUids;
+  engine.secret = {
+    deck, reincarnationCard, hands, sageChoices: null, cpuMemories,
+    privateModals: {}, pendingContext: null, afterAckAction: null,
+    handledLeftUids, clearAllTransientOnNextCommit: !!viewState.isOnline, clearAckOnNextCommit: false
+  };
   engine.pub = {
     gameSeq: Date.now(), ackSeq: 0, phase: 'PLAY_CARD', deckCount: deck.length, reincarnationAvailable: true,
+    nobleRule, cpuLevel,
     currentPlayerIdx: 0, selectedCardRank: null, selectedTargetIdx: null, publicRevealCards: null,
     playersPublic, logs: [], requiredAckIds: [], ackedIds: {}, leftUids: {}, winnerInfo: null
   };
   pushLog('ゲーム開始！（' + playersPublic.length + '人対戦 / 山札' + deck.length + '枚 / 転生札1枚セット）', 'reborn');
 
-  if (viewState.isOnline) {
-    update(ref(fbDb), {
-      ['rooms/' + viewState.roomCode + '/public/actionRequest']: null,
-      ['rooms/' + viewState.roomCode + '/public/ackedIds']: null,
-      ['rooms/' + viewState.roomCode + '/public/leftUids']: null
-    }).catch(() => {});
-  }
   beginTurnInEngine();
+  if (viewState.isOnline) {
+    attachHostListeners(viewState.roomCode);
+  }
 }
 
 function pushLog(text, type) {
@@ -1044,6 +1224,7 @@ function pushLog(text, type) {
 
 const PUBLIC_STATE_KEYS = [
   'gameSeq', 'ackSeq', 'phase', 'deckCount', 'reincarnationAvailable',
+  'nobleRule', 'cpuLevel',
   'currentPlayerIdx', 'selectedCardRank', 'selectedTargetIdx', 'publicRevealCards',
   'playersPublic', 'logs', 'requiredAckIds', 'winnerInfo'
 ];
@@ -1063,11 +1244,19 @@ async function commitEngineState(clearAckNode) {
   }
 
   const rc = viewState.roomCode, updates = {};
-  // public丸ごと上書きせず各フィールド単位で更新し、actionRequest / ackedIds / leftUids との競合を防ぐ
   PUBLIC_STATE_KEYS.forEach(k => {
     updates['rooms/' + rc + '/public/' + k] = (engine.pub[k] === undefined ? null : engine.pub[k]);
   });
-  if (clearAckNode) updates['rooms/' + rc + '/public/ackedIds'] = null;
+  if (engine.secret.clearAllTransientOnNextCommit) {
+    updates['rooms/' + rc + '/public/actionRequest'] = null;
+    updates['rooms/' + rc + '/public/ackedIds'] = null;
+    updates['rooms/' + rc + '/public/leftUids'] = null;
+    engine.secret.clearAllTransientOnNextCommit = false;
+    engine.secret.clearAckOnNextCommit = false;
+  } else if (clearAckNode || engine.secret.clearAckOnNextCommit) {
+    updates['rooms/' + rc + '/public/ackedIds'] = null;
+    engine.secret.clearAckOnNextCommit = false;
+  }
 
   engine.pub.playersPublic.forEach((p, idx) => {
     if (!p.isCpu && !engine.handledLeftUids[p.uid]) {
@@ -1089,6 +1278,7 @@ function beginTurnInEngine() {
   if (alive.length === 1) { finishEngineGame('最後まで生き残った ' + alive[0].name + ' の勝利です！'); return; }
   if (sec.deck.length === 0) { finishEngineGame('山札がなくなったためゲーム終了！生き残ったプレイヤーの手札を比較します。'); return; }
 
+  if (!viewState.isOnline) viewState.selectedHandCardId = null;
   const cur = pub.playersPublic[pub.currentPlayerIdx];
   cur.protected = false; pub.selectedCardRank = null; pub.selectedTargetIdx = null; pub.publicRevealCards = null;
   sec.privateModals = {}; pub.requiredAckIds = []; pub.ackedIds = {};
@@ -1139,8 +1329,9 @@ function dispatchPlayerAction(actorIdx, type, payload) {
   const pub = engine.pub, sec = engine.secret;
   if (type === 'SAGE_SELECT' && pub.phase === 'SAGE_CHOICE') {
     const drawn = sec.sageChoices;
-    if (!drawn || payload < 0 || payload >= drawn.length) return;
-    sec.hands[actorIdx].push(drawn.splice(payload, 1)[0]);
+    const idx = Number(payload);
+    if (!drawn || !Number.isInteger(idx) || idx < 0 || idx >= drawn.length) return;
+    sec.hands[actorIdx].push(drawn.splice(idx, 1)[0]);
     drawn.forEach(c => sec.deck.push(c)); shuffle(sec.deck); sec.sageChoices = null;
     pub.deckCount = sec.deck.length; pub.playersPublic[actorIdx].handCount = sec.hands[actorIdx].length;
     pushLog(pub.playersPublic[actorIdx].name + ' は【7】賢者で1枚選択し山札へ戻した（残り' + pub.deckCount + '枚）');
@@ -1149,19 +1340,25 @@ function dispatchPlayerAction(actorIdx, type, payload) {
     const hand = sec.hands[actorIdx], idx = hand.findIndex(c => c.id === payload);
     if (idx !== -1 && hand[idx].rank !== 10) processPlayCard(actorIdx, idx);
   } else if (type === 'SELECT_TARGET' && pub.phase === 'SELECT_TARGET') {
-    const t = pub.playersPublic[payload];
-    if (t && t.alive && t.id !== actorIdx) resolveTargetEffect(actorIdx, payload);
+    const tIdx = Number(payload);
+    const t = Number.isInteger(tIdx) ? pub.playersPublic[tIdx] : null;
+    if (t && t.alive && t.id !== actorIdx) resolveTargetEffect(actorIdx, tIdx);
   } else if (type === 'SOLDIER_GUESS' && pub.phase === 'SOLDIER_GUESS') {
-    const r = Number(payload); if (r >= 1 && r <= 10) executeSoldierGuess(actorIdx, pub.selectedTargetIdx, r);
+    const r = Number(payload);
+    if (Number.isInteger(r) && r >= 1 && r <= 10) executeSoldierGuess(actorIdx, pub.selectedTargetIdx, r);
   } else if (type === 'REAPER_PICK' && pub.phase === 'REAPER_CHOICE') {
-    finalizeReaperPick(actorIdx, pub.selectedTargetIdx, Number(payload));
+    const idx = Number(payload);
+    const tHand = sec.hands[pub.selectedTargetIdx] || [];
+    if (Number.isInteger(idx) && idx >= 0 && idx < tHand.length) finalizeReaperPick(actorIdx, pub.selectedTargetIdx, idx);
   } else if (type === 'EXECUTION_PICK' && pub.phase === 'EXECUTION_CHOICE') {
-    finalizeExecutionPick(actorIdx, pub.selectedTargetIdx, Number(payload));
+    const idx = Number(payload);
+    const tHand = sec.hands[pub.selectedTargetIdx] || [];
+    if (Number.isInteger(idx) && idx >= 0 && idx < tHand.length) finalizeExecutionPick(actorIdx, pub.selectedTargetIdx, idx);
   }
 }
 
 function countFieldDiscards(rank) {
-  return engine.pub.playersPublic.reduce((s, p) => s + p.discards.filter(r => r === rank).length, 0);
+  return engine.pub.playersPublic.reduce((s, p) => s + (p.discards || []).filter(r => r === rank).length, 0);
 }
 
 function processPlayCard(actorIdx, cardIdx) {
@@ -1198,7 +1395,7 @@ function resolveTargetEffect(actorIdx, targetIdx) {
 
   if (target.protected) {
     pushLog(actor.name + ' が ' + target.name + ' に ' + cardLabel(rank) + ' を使用したが、【4】乙女の守護で無効化！');
-    if (!actor.isCpu) setupWaitAck([actorIdx], { [actorIdx]: { type:'INFO', title:'効果無効（守護）', desc: target.name + ' は【4】乙女の守護中のため効果は発動しませんでした。' } }, { type:'END_TURN' });
+    if (!actor.isCpu) setupWaitAck([actorIdx], { [actorIdx]: { type:'INFO', title:'効果無効（守護）', desc: escapeHtml(target.name) + ' は【4】乙女の守護中のため効果は発動しませんでした。' } }, { type:'END_TURN' });
     else endEngineTurn();
     return;
   }
@@ -1210,7 +1407,7 @@ function resolveTargetEffect(actorIdx, targetIdx) {
     const tc = sec.hands[targetIdx][0];
     pushLog(actor.name + ' が【3】占師で ' + target.name + ' の手札を透視した。');
     if (actor.isCpu) { sec.cpuMemories[actorIdx][targetIdx] = tc.rank; endEngineTurn(); }
-    else setupWaitAck([actorIdx], { [actorIdx]: { type:'CARDS', title:'【3】占師：透視', desc: target.name + ' の現在の手札（非公開）', cards:[tc.rank], footer: cardLabel(tc.rank) } }, { type:'END_TURN' });
+    else setupWaitAck([actorIdx], { [actorIdx]: { type:'CARDS', title:'【3】占師：透視', desc: escapeHtml(target.name) + ' の現在の手札（非公開）', cards:[tc.rank], footer: cardLabel(tc.rank) } }, { type:'END_TURN' });
   } else if (rank === 5) {
     sec.hands[targetIdx].push(sec.deck.pop()); shuffle(sec.hands[targetIdx]);
     pub.deckCount = sec.deck.length; target.handCount = sec.hands[targetIdx].length;
@@ -1226,8 +1423,8 @@ function resolveTargetEffect(actorIdx, targetIdx) {
     if (target.isCpu) sec.cpuMemories[targetIdx][actorIdx] = tC.rank;
     pushLog(actor.name + ' が【8】精霊で ' + target.name + ' と手札を交換した！');
     const ackIds = [], modals = {};
-    if (!actor.isCpu) { ackIds.push(actorIdx); modals[actorIdx] = { type:'CARDS', title:'【8】精霊：交換完了', desc: target.name + ' と手札を交換しました。あなたの新しい手札：', cards:[tC.rank], footer: cardLabel(tC.rank) }; }
-    if (!target.isCpu && (viewState.isOnline || viewState.mode === 'cpu')) { ackIds.push(targetIdx); modals[targetIdx] = { type:'CARDS', title:'【8】精霊：手札交換', desc: actor.name + ' の精霊により交換されました。あなたの新しい手札：', cards:[aC.rank], footer: cardLabel(aC.rank) }; }
+    if (!actor.isCpu) { ackIds.push(actorIdx); modals[actorIdx] = { type:'CARDS', title:'【8】精霊：交換完了', desc: escapeHtml(target.name) + ' と手札を交換しました。あなたの新しい手札：', cards:[tC.rank], footer: cardLabel(tC.rank) }; }
+    if (!target.isCpu && (viewState.isOnline || viewState.mode === 'cpu')) { ackIds.push(targetIdx); modals[targetIdx] = { type:'CARDS', title:'【8】精霊：手札交換', desc: escapeHtml(actor.name) + ' の精霊により交換されました。あなたの新しい手札：', cards:[aC.rank], footer: cardLabel(aC.rank) }; }
     if (ackIds.length > 0) setupWaitAck(ackIds, modals, { type:'END_TURN' }); else endEngineTurn();
   } else if (rank === 1 || rank === 9) {
     sec.hands[targetIdx].push(sec.deck.pop()); pub.deckCount = sec.deck.length; target.handCount = sec.hands[targetIdx].length;
@@ -1244,14 +1441,14 @@ function executeSoldierGuess(actorIdx, targetIdx, guessRank) {
   if (actual.rank === guessRank) {
     if (actual.rank === 10) {
       pushLog(actor.name + ' が【2】兵士で ' + target.name + ' の【10】英雄を言い当てた！', 'reborn');
-      performReincarnation(targetIdx, actor.name + ' の【2】兵士に【10】英雄を当てられたため、');
+      performReincarnation(targetIdx, escapeHtml(actor.name) + ' の【2】兵士に【10】英雄を当てられたため、');
     } else {
       pushLog(actor.name + ' が【2】兵士で ' + target.name + ' の ' + cardLabel(guessRank) + ' を的中！ ' + target.name + ' 脱落！', 'important');
       performElimination([targetIdx], 'プレイヤー脱落', '<strong>' + escapeHtml(target.name) + '</strong> は ' + escapeHtml(actor.name) + ' の【2】兵士に手札（' + cardLabel(guessRank) + '）を当てられ脱落しました！');
     }
   } else {
     pushLog(actor.name + ' が【2】兵士で ' + target.name + ' に「' + CARDS_DATA[guessRank].name + '(' + guessRank + ')」を宣言したが外れた。');
-    if (!actor.isCpu) setupWaitAck([actorIdx], { [actorIdx]: { type:'INFO', title:'捜査結果', desc: target.name + ' の手札は ' + cardLabel(guessRank) + ' ではありませんでした。' } }, { type:'END_TURN' });
+    if (!actor.isCpu) setupWaitAck([actorIdx], { [actorIdx]: { type:'INFO', title:'捜査結果', desc: escapeHtml(target.name) + ' の手札は ' + cardLabel(guessRank) + ' ではありませんでした。' } }, { type:'END_TURN' });
     else endEngineTurn();
   }
 }
@@ -1264,12 +1461,12 @@ function finalizeReaperPick(actorIdx, targetIdx, pickIdx) {
 
   if (discarded.rank === 10) {
     pushLog(actor.name + ' の【5】死神により ' + target.name + ' の【10】英雄が捨てられた！', 'reborn');
-    performReincarnation(targetIdx, actor.name + ' の【5】死神で【10】英雄が捨てられたため、'); return;
+    performReincarnation(targetIdx, escapeHtml(actor.name) + ' の【5】死神で【10】英雄が捨てられたため、'); return;
   }
   pushLog(actor.name + ' の【5】死神により ' + target.name + ' は ' + cardLabel(discarded.rank) + ' を捨てた。');
   const ackIds = [], modals = {};
-  if (!actor.isCpu) { ackIds.push(actorIdx); modals[actorIdx] = { type:'CARDS', title:'【5】死神：疫病の結果', desc: target.name + ' から捨てさせたカード：', cards:[discarded.rank], footer: cardLabel(discarded.rank) }; }
-  if (!target.isCpu && (viewState.isOnline || viewState.mode === 'cpu')) { ackIds.push(targetIdx); modals[targetIdx] = { type:'CARDS', title:'【5】死神：疫病を受けました', desc: actor.name + ' の死神により以下が捨てられました：', cards:[discarded.rank], footer: cardLabel(discarded.rank) }; }
+  if (!actor.isCpu) { ackIds.push(actorIdx); modals[actorIdx] = { type:'CARDS', title:'【5】死神：疫病の結果', desc: escapeHtml(target.name) + ' から捨てさせたカード：', cards:[discarded.rank], footer: cardLabel(discarded.rank) }; }
+  if (!target.isCpu && (viewState.isOnline || viewState.mode === 'cpu')) { ackIds.push(targetIdx); modals[targetIdx] = { type:'CARDS', title:'【5】死神：疫病を受けました', desc: escapeHtml(actor.name) + ' の死神により以下が捨てられました：', cards:[discarded.rank], footer: cardLabel(discarded.rank) }; }
   if (ackIds.length > 0) setupWaitAck(ackIds, modals, { type:'END_TURN' }); else endEngineTurn();
 }
 
@@ -1279,7 +1476,7 @@ function executeNobleEffect(actorIdx, targetIdx, nobleBefore) {
   if (actor.isCpu) sec.cpuMemories[actorIdx][targetIdx] = oppC.rank;
   if (target.isCpu) sec.cpuMemories[targetIdx][actorIdx] = myC.rank;
 
-  const isFace = (settings.nobleRule === 'new' && nobleBefore === 0);
+  const isFace = ((engine.pub.nobleRule || settings.nobleRule) === 'new' && nobleBefore === 0);
   const ackIds = [], modals = {};
   if (!actor.isCpu) ackIds.push(actorIdx);
   if (!target.isCpu && (viewState.isOnline || viewState.mode === 'cpu')) ackIds.push(targetIdx);
@@ -1336,14 +1533,14 @@ function finalizeExecutionPick(actorIdx, targetIdx, pickIdx) {
       performElimination([targetIdx], '公開処刑による脱落', '<strong>' + escapeHtml(target.name) + '</strong> は【9】皇帝の公開処刑で【10】英雄を捨てさせられたため転生できず脱落しました！');
     } else {
       pushLog('【1】少年の公開処刑により ' + target.name + ' の【10】英雄が捨てられた！', 'reborn');
-      performReincarnation(targetIdx, actor.name + ' の【1】少年で【10】英雄を捨てさせられたため、');
+      performReincarnation(targetIdx, escapeHtml(actor.name) + ' の【1】少年で【10】英雄を捨てさせられたため、');
     }
     return;
   }
   pushLog(actor.name + ' は ' + target.name + ' の ' + cardLabel(discarded.rank) + ' を捨てさせた（残り：' + cardLabel(rem.rank) + '）。');
   if (actor.isCpu && !target.isCpu) {
     setupWaitAck([targetIdx], { [targetIdx]: { type:'CARDS', title: isEmperor?'【9】皇帝：公開処刑':'【1】少年：公開処刑',
-      desc: actor.name + ' により ' + cardLabel(discarded.rank) + ' が捨てられました。あなたの手札：', cards:[rem.rank], footer: cardLabel(rem.rank) } }, { type:'END_TURN' });
+      desc: escapeHtml(actor.name) + ' により ' + cardLabel(discarded.rank) + ' が捨てられました。あなたの手札：', cards:[rem.rank], footer: cardLabel(rem.rank) } }, { type:'END_TURN' });
   } else endEngineTurn();
 }
 
@@ -1351,7 +1548,7 @@ function performReincarnation(targetIdx, reasonPrefix) {
   const pub = engine.pub, sec = engine.secret, target = pub.playersPublic[targetIdx];
   while (sec.hands[targetIdx].length > 0) target.discards.push(sec.hands[targetIdx].pop().rank);
   clearCpuMemoryOf(targetIdx);
-  if (!sec.reincarnationCard) { performElimination([targetIdx], '脱落', target.name + ' は転生札がなく脱落しました。'); return; }
+  if (!sec.reincarnationCard) { performElimination([targetIdx], '脱落', escapeHtml(target.name) + ' は転生札がなく脱落しました。'); return; }
 
   const newC = sec.reincarnationCard;
   sec.hands[targetIdx].push(newC); sec.reincarnationCard = null; pub.reincarnationAvailable = false; target.handCount = 1;
@@ -1404,8 +1601,12 @@ function setupWaitAck(ackIds, modalsMap, afterAction) {
     return;
   }
   engine.pub.ackSeq = (engine.pub.ackSeq || 0) + 1;
+  const taggedModals = {};
+  validIds.forEach(pid => {
+    if (modalsMap[pid]) taggedModals[pid] = { ...modalsMap[pid], ackSeq: engine.pub.ackSeq };
+  });
   engine.pub.phase = 'WAIT_ACK'; engine.pub.requiredAckIds = validIds; engine.pub.ackedIds = {};
-  engine.secret.privateModals = modalsMap; engine.secret.afterAckAction = afterAction;
+  engine.secret.privateModals = taggedModals; engine.secret.afterAckAction = afterAction;
   commitEngineState(true);
 }
 
@@ -1415,9 +1616,7 @@ function executeAfterAck() {
   const action = engine.secret.afterAckAction;
   engine.secret.afterAckAction = null; engine.secret.privateModals = {};
   engine.pub.requiredAckIds = []; engine.pub.ackedIds = {};
-  if (viewState.isOnline) {
-    set(ref(fbDb, 'rooms/' + viewState.roomCode + '/public/ackedIds'), null).catch(() => {});
-  }
+  if (viewState.isOnline) engine.secret.clearAckOnNextCommit = true;
   if (!action || action.type === 'END_TURN') endEngineTurn();
   else if (action.type === 'ELIMINATE') performElimination(action.ids, action.title, action.reasonHtml);
 }
@@ -1453,7 +1652,8 @@ function finishEngineGame(reasonText) {
 
 function clearCpuMemoryOf(tId) { Object.values(engine.secret.cpuMemories).forEach(m => { if (m && m[tId] !== undefined) delete m[tId]; }); }
 function updateCpuMemoryOnPlay(aId, rank) {
-  Object.values(engine.secret.cpuMemories).forEach(m => { if (m && m[aId] !== undefined && (m[aId] === rank || settings.cpuLevel === 'normal')) delete m[aId]; });
+  const lvl = engine.pub.cpuLevel || settings.cpuLevel;
+  Object.values(engine.secret.cpuMemories).forEach(m => { if (m && m[aId] !== undefined && (m[aId] === rank || lvl === 'normal')) delete m[aId]; });
 }
 function chooseBestSageCard(cpuIdx, drawn) {
   let best = 0, maxS = -999, boyOn = countFieldDiscards(1) > 0;
@@ -1470,14 +1670,16 @@ function runCpuDecision() {
   processPlayCard(cpuIdx, pick);
 }
 function pickBestCpuCardIndex(cpuIdx, c1, c2) {
-  if (settings.cpuLevel === 'normal') return c1.rank <= c2.rank ? 0 : 1;
+  const lvl = engine.pub.cpuLevel || settings.cpuLevel;
+  const nRule = engine.pub.nobleRule || settings.nobleRule;
+  if (lvl === 'normal') return c1.rank <= c2.rank ? 0 : 1;
   const mem = engine.secret.cpuMemories[cpuIdx] || {}, others = engine.pub.playersPublic.filter(p => p.alive && p.id !== cpuIdx);
   const unp = others.filter(p => !p.protected), boyOn = countFieldDiscards(1) > 0, nobleOn = countFieldDiscards(6) > 0;
   const evalPlay = (p, k) => {
     let s = -k.rank * 2 + (10 - p.rank) * 3;
     if (p.rank === 2 && unp.some(t => mem[t.id] !== undefined)) s += 45;
     if (p.rank === 6) {
-      if (settings.nobleRule === 'new' && !nobleOn) s += 5;
+      if (nRule === 'new' && !nobleOn) s += 5;
       else if (unp.some(t => mem[t.id] !== undefined && mem[t.id] < k.rank)) s += 38;
       else if (k.rank >= 8) s += 18; else if (k.rank <= 4) s -= 22;
     }
@@ -1495,11 +1697,13 @@ function pickBestCpuCardIndex(cpuIdx, c1, c2) {
   return evalPlay(c1, c2) >= evalPlay(c2, c1) ? 0 : 1;
 }
 function chooseCpuTarget(cpuIdx, rank, ctx) {
+  const lvl = engine.pub.cpuLevel || settings.cpuLevel;
+  const nRule = engine.pub.nobleRule || settings.nobleRule;
   const others = engine.pub.playersPublic.filter(p => p.alive && p.id !== cpuIdx), unp = others.filter(p => !p.protected);
-  if (settings.cpuLevel === 'normal' || unp.length === 0) return others[Math.floor(Math.random() * others.length)].id;
+  if (lvl === 'normal' || unp.length === 0) return others[Math.floor(Math.random() * others.length)].id;
   const mem = engine.secret.cpuMemories[cpuIdx] || {}, keepR = engine.secret.hands[cpuIdx][0]?.rank || 0;
   if (rank === 8 && keepR >= 9) { const sh = others.find(p => p.protected); if (sh) return sh.id; }
-  if (rank === 6 && !(settings.nobleRule === 'new' && ctx.nobleBefore === 0) && keepR <= 3) { const sh = others.find(p => p.protected); if (sh) return sh.id; }
+  if (rank === 6 && !(nRule === 'new' && ctx.nobleBefore === 0) && keepR <= 3) { const sh = others.find(p => p.protected); if (sh) return sh.id; }
   if (rank === 2) { const k = unp.find(t => mem[t.id] !== undefined); if (k) return k.id; }
   if (rank === 6) { const w = unp.find(t => mem[t.id] !== undefined && mem[t.id] < keepR); if (w) return w.id; }
   if (rank === 8) {
@@ -1512,13 +1716,14 @@ function chooseCpuTarget(cpuIdx, rank, ctx) {
   return unp[Math.floor(Math.random() * unp.length)].id;
 }
 function chooseCpuSoldierGuess(cpuIdx, targetIdx) {
+  const lvl = engine.pub.cpuLevel || settings.cpuLevel;
   const mem = engine.secret.cpuMemories[cpuIdx] || {};
-  if (settings.cpuLevel === 'hard' && mem[targetIdx] !== undefined) return mem[targetIdx];
+  if (lvl === 'hard' && mem[targetIdx] !== undefined) return mem[targetIdx];
   const counts = {}; for (let r = 1; r <= 10; r++) counts[r] = CARDS_DATA[r].count;
-  engine.pub.playersPublic.forEach(p => p.discards.forEach(r => counts[r]--));
-  engine.secret.hands[cpuIdx].forEach(c => counts[c.rank]--);
+  engine.pub.playersPublic.forEach(p => (p.discards || []).forEach(r => counts[r]--));
+  (engine.secret.hands[cpuIdx] || []).forEach(c => counts[c.rank]--);
   const pool = [];
-  for (let r = 1; r <= 10; r++) for (let k = 0; k < Math.max(0, counts[r]); k++) { pool.push(r); if (settings.cpuLevel === 'hard' && r >= 6) pool.push(r); }
+  for (let r = 1; r <= 10; r++) for (let k = 0; k < Math.max(0, counts[r]); k++) { pool.push(r); if (lvl === 'hard' && r >= 6) pool.push(r); }
   return pool.length ? pool[Math.floor(Math.random() * pool.length)] : Math.floor(Math.random() * 10) + 1;
 }
 
@@ -1547,17 +1752,20 @@ async function sendAction(type, payload) {
 }
 
 async function onAckModal() {
+  if (actionPending) return;
   viewState.localDuelRevealed = false;
   if (!viewState.isOnline) {
     engine.pub.ackedIds[viewState.myPlayerId] = true;
     const done = (engine.pub.requiredAckIds || []).every(id => !!engine.pub.ackedIds[id]);
     closeModal(); if (done) executeAfterAck();
   } else {
+    setActionPending();
     closeModal();
     const seq = viewState.pub?.ackSeq || 1;
     try {
       await set(ref(fbDb, 'rooms/' + viewState.roomCode + '/public/ackedIds/' + viewState.myPlayerId), seq);
     } catch (e) {
+      clearActionPending();
       handleFirebaseOpError(e);
       renderActivePhaseModals();
     }
@@ -1616,6 +1824,7 @@ function renderGameBoard() {
 
   const root = document.getElementById('appRoot');
   if (pub.phase === 'PASS_WAIT' && viewState.localPassWait) {
+    if (!document.getElementById('modalContainer').querySelector('[data-manual="1"]')) closeModal();
     const cur = pub.playersPublic[pub.currentPlayerIdx];
     root.innerHTML = '<div class="pass-screen"><div style="font-size:0.9rem; color:var(--text-muted); letter-spacing:0.12em;">PASS & PLAY</div>'
       + '<h2 style="font-size:1.85rem; color:var(--gold-light);">' + escapeHtml(cur.name) + ' のターンです</h2>'
@@ -1624,6 +1833,7 @@ function renderGameBoard() {
     return;
   }
 
+  const activeNobleRule = pub.nobleRule || (viewState.isOnline ? onlineLobbyMeta?.nobleRule : settings.nobleRule) || 'std';
   const me = pub.playersPublic[viewState.myPlayerId] || pub.playersPublic[0], cur = pub.playersPublic[pub.currentPlayerIdx];
   const isMyTurn = (cur.id === me.id), isSelTarget = (isMyTurn && pub.phase === 'SELECT_TARGET' && !actionPending);
   const opponents = [];
@@ -1670,7 +1880,7 @@ function renderGameBoard() {
     + '<div class="mini-log-feed">' + miniLogsHTML + '</div><div class="meta-chips">'
     + (viewState.isOnline ? '<span class="meta-chip">🔑 部屋: ' + viewState.roomCode + '</span>' : '')
     + '<span class="meta-chip">【1】少年 出済：' + boyCnt + '枚</span>'
-    + '<span class="meta-chip">【6】貴族 出済：' + nobleCnt + '枚 (' + (settings.nobleRule==='new'?'1枚目対面':'標準') + ')</span></div></div></div>';
+    + '<span class="meta-chip">【6】貴族 出済：' + nobleCnt + '枚 (' + (activeNobleRule==='new'?'1枚目対面':'標準') + ')</span></div></div></div>';
 
   const myHand = viewState.priv?.hand || [], canPlay = (isMyTurn && pub.phase === 'PLAY_CARD' && me.alive);
   const selObj = canPlay ? myHand.find(c => c.id === viewState.selectedHandCardId) : null;
@@ -1762,7 +1972,7 @@ function renderActivePhaseModals() {
     return;
   }
 
-  if (pub.phase === 'WAIT_ACK' && (pub.requiredAckIds || []).includes(me.id) && !isPlayerAcked(pub, me.id) && priv.secretModal) {
+  if (pub.phase === 'WAIT_ACK' && !actionPending && (pub.requiredAckIds || []).includes(me.id) && !isPlayerAcked(pub, me.id) && priv.secretModal && (!priv.secretModal.ackSeq || priv.secretModal.ackSeq === pub.ackSeq)) {
     const m = priv.secretModal;
     if (m.type === 'DUEL') {
       if (m.needPassShield && !viewState.localDuelRevealed) {
@@ -1812,21 +2022,28 @@ function showResultModal() {
   document.getElementById('modalContainer').innerHTML = '<div class="modal-backdrop"><div class="modal-box" data-result-modal="1">'
     + '<div class="modal-title" style="font-size:1.45rem;">' + escapeHtml(w.headline) + '</div><div class="modal-desc">' + escapeHtml(w.reasonText) + '</div>'
     + '<div class="result-players">' + rows + '</div>' + reinc
-    + '<div style="display:flex;gap:10px;justify-content:center;flex-wrap:wrap;margin-top:6px;">' + btns + '</div></div></div>';
+    + '<div style="display:flex;gap:10px;justify-content:center;flex-wrap:wrap;margin-top:6px;">' + btns + '<button class="btn" onclick="closeModal()">👀 盤面を見る</button></div></div></div>';
 }
 window._openResult = showResultModal;
 
 function closeModal() { document.getElementById('modalContainer').innerHTML = ''; }
+function closeManualModal() {
+  closeModal();
+  if (uiMode === 'GAME' && viewState.pub && viewState.pub.phase !== 'GAME_OVER') {
+    renderActivePhaseModals();
+  }
+}
 function showCardZoomModal(r) {
   const c = CARDS_DATA[r];
-  document.getElementById('modalContainer').innerHTML = '<div class="modal-backdrop" onclick="closeModal()"><div class="modal-box" data-manual="1" onclick="event.stopPropagation()">'
+  if (!c) return;
+  document.getElementById('modalContainer').innerHTML = '<div class="modal-backdrop" onclick="closeManualModal()"><div class="modal-box" data-manual="1" onclick="event.stopPropagation()">'
     + '<div class="modal-title">【' + c.rank + '】' + c.name + '：' + c.sub + '（全' + c.count + '枚）</div><div class="modal-cards-row">' + createCardHTML(r, 'card-size-lg') + '</div>'
-    + '<div class="modal-desc">' + c.desc + '</div><button class="btn" onclick="closeModal()">閉じる</button></div></div>';
+    + '<div class="modal-desc">' + c.desc + '</div><button class="btn" onclick="closeManualModal()">閉じる</button></div></div>';
 }
 function openLogsModal() {
   const items = (viewState.pub?.logs || []).map(l => '<div class="log-item ' + l.type + '">' + escapeHtml(l.text) + '</div>').join('');
-  document.getElementById('modalContainer').innerHTML = '<div class="modal-backdrop" onclick="closeModal()"><div class="modal-box" data-manual="1" onclick="event.stopPropagation()">'
-    + '<div class="modal-title">📜 対戦ログ</div><div class="log-list">' + (items || '<div style="color:var(--text-muted);">ログはまだありません</div>') + '</div><button class="btn" onclick="closeModal()">閉じる</button></div></div>';
+  document.getElementById('modalContainer').innerHTML = '<div class="modal-backdrop" onclick="closeManualModal()"><div class="modal-box" data-manual="1" onclick="event.stopPropagation()">'
+    + '<div class="modal-title">📜 対戦ログ</div><div class="log-list">' + (items || '<div style="color:var(--text-muted);">ログはまだありません</div>') + '</div><button class="btn" onclick="closeManualModal()">閉じる</button></div></div>';
 }
 function openCatalogModal() {
   let items = '';
@@ -1834,20 +2051,20 @@ function openCatalogModal() {
     const c = CARDS_DATA[r];
     items += '<div class="catalog-item">' + createCardHTML(r, 'card-size-sm') + '<div class="catalog-info"><div class="catalog-title">【' + c.rank + '】' + c.name + '：' + c.sub + ' <span style="color:var(--text-muted);font-weight:400;">(' + c.count + '枚)</span></div><div>' + c.desc + '</div></div></div>';
   }
-  document.getElementById('modalContainer').innerHTML = '<div class="modal-backdrop" onclick="closeModal()"><div class="modal-box wide" data-manual="1" onclick="event.stopPropagation()">'
+  document.getElementById('modalContainer').innerHTML = '<div class="modal-backdrop" onclick="closeManualModal()"><div class="modal-box wide" data-manual="1" onclick="event.stopPropagation()">'
     + '<div class="modal-title">📖 XENO ルール＆全10種カード一覧（計18枚）</div>'
     + '<div style="text-align:left;font-size:0.82rem;color:#d8d4ca;background:rgba(255,255,255,0.04);padding:10px;border-radius:8px;line-height:1.55;">'
     + '<strong>■ 基本ルール：</strong>各プレイヤー手札1枚＋転生札1枚を裏向き除外で開始。手番で山札から1枚引き、2枚のうち1枚を使用します。山札が尽きたら生存者の手札を公開し、最大数字のプレイヤーが勝利します。<br>'
     + '<strong>■ 黄金律：</strong>効果が発動するのは自分の手番で使用した時のみ（他のカード効果で捨てられた時や最終公開時は不発）。</div>'
-    + '<div class="catalog-grid">' + items + '</div><button class="btn btn-primary" onclick="closeModal()">閉じる</button></div></div>';
+    + '<div class="catalog-grid">' + items + '</div><button class="btn btn-primary" onclick="closeManualModal()">閉じる</button></div></div>';
 }
 
 Object.assign(window, {
   handleImgError, selectLobbyTab, setSetting, createOnlineRoom, joinOnlineRoom, updateRoomSettings,
-  leaveRoom, returnToOnlineLobby, openHostMenuModal, onHeaderBackClick,
+  kickLobbyPlayer, copyInviteUrl, leaveRoom, returnToOnlineLobby, openHostMenuModal, onHeaderBackClick,
   startOfflineGame, startOnlineGame, playAgainOnline, renderSetup, proceedPassScreen, onSelectHandCard,
   onConfirmPlayCard, onSelectTarget, onSageChoice, onSoldierGuess, onReaperPick, onExecutionPick,
-  onAckModal, revealPassDuelModal, closeModal, showCardZoomModal, openLogsModal, openCatalogModal, copyText
+  onAckModal, revealPassDuelModal, closeModal, closeManualModal, showCardZoomModal, openLogsModal, openCatalogModal, copyText
 });
 
 renderSetup();
