@@ -103,7 +103,7 @@
     .self-panel.active-turn { box-shadow: 0 0 24px rgba(212,175,55,0.22); border-color: var(--gold); }
     .self-layout { display: flex; flex-direction: column; align-items: center; gap: 12px; }
     .self-hand { display: flex; gap: 18px; align-items: center; justify-content: center; padding: 6px 0; }
-    .selected-action-bar { width: 100%; max-width: 680px; background: rgba(212,175,55,0.1); border: 1px solid var(--gold); border-radius: 10px; padding: 10px 14px; display: flex; align-items: center; justify-content: space-between; gap: 12px; flex-wrap: wrap; }
+    .selected-action-bar { position: relative; z-index: 15; width: 100%; max-width: 680px; background: rgba(212,175,55,0.1); border: 1px solid var(--gold); border-radius: 10px; padding: 10px 14px; display: flex; align-items: center; justify-content: space-between; gap: 12px; flex-wrap: wrap; }
     .selected-action-info { flex: 1; min-width: 210px; text-align: left; }
     .selected-action-title { font-weight: 700; color: var(--gold-light); font-size: 0.92rem; margin-bottom: 3px; }
     .selected-action-desc { font-size: 0.78rem; color: #e4e0d5; line-height: 1.45; }
@@ -163,7 +163,7 @@
   <div class="header-actions">
     <button class="btn" onclick="openCatalogModal()">📖 ルール</button>
     <button class="btn" id="btnShowLogs" onclick="openLogsModal()" style="display:none;">📜 ログ</button>
-    <button class="btn" id="btnBackSetup" onclick="confirmReset()" style="display:none;">⚙ ロビーへ</button>
+    <button class="btn" id="btnBackSetup" onclick="onHeaderBackClick()" style="display:none;">🏠 トップへ</button>
   </div>
 </header>
 
@@ -187,7 +187,8 @@ const firebaseConfig = {
 
 let fbAuth = null, fbDb = null, myUid = null, fbStatus = 'connecting', fbErrorMsg = '';
 let uiMode = 'SETUP', setupTab = 'online';
-let activeUnsubscribes = [], onlineLobbyMeta = null, hostDisconnectRef = null;
+let metaUnsubscribe = null, gameUnsubscribes = [], hostUnsubscribes = [], onlineLobbyMeta = null, hostDisconnectRef = null;
+let actionPending = false, actionPendingTimer = null;
 
 try {
   const fbApp = initializeApp(firebaseConfig);
@@ -225,7 +226,8 @@ let settings = {
 
 let viewState = {
   isOnline: false, mode: 'cpu', roomCode: null, isHost: false, myPlayerId: 0,
-  localPassWait: false, localDuelRevealed: false, selectedHandCardId: null, pub: null, priv: null
+  localPassWait: false, localDuelRevealed: false, selectedHandCardId: null,
+  lastRenderedGameSeq: null, lastPubSignature: '', pub: null, priv: null
 };
 
 let engine = {
@@ -277,17 +279,81 @@ function clearUrlRoomQuery() {
   }
 }
 
+function clearActionPending() {
+  actionPending = false;
+  if (actionPendingTimer) { clearTimeout(actionPendingTimer); actionPendingTimer = null; }
+}
+
+function setActionPending() {
+  clearActionPending();
+  actionPending = true;
+  actionPendingTimer = setTimeout(() => {
+    if (actionPending) {
+      actionPending = false;
+      if (uiMode === 'GAME' && viewState.pub) renderGameBoard();
+    }
+  }, 3500);
+}
+
+function unsubscribeHostListeners() {
+  hostUnsubscribes.forEach(fn => { try { fn(); } catch(e) {} });
+  hostUnsubscribes = [];
+}
+
+function unsubscribeGameNodes() {
+  gameUnsubscribes.forEach(fn => { try { fn(); } catch(e) {} });
+  gameUnsubscribes = [];
+  unsubscribeHostListeners();
+}
+
+function unsubscribeFirebase() {
+  if (metaUnsubscribe) { try { metaUnsubscribe(); } catch(e) {} metaUnsubscribe = null; }
+  unsubscribeGameNodes();
+  if (hostDisconnectRef) { try { hostDisconnectRef.cancel(); } catch(e) {} hostDisconnectRef = null; }
+}
+
+function clearEngineTimers() { if (engine.cpuTimer) { clearTimeout(engine.cpuTimer); engine.cpuTimer = null; } }
+
+function resetClientState() {
+  clearEngineTimers();
+  clearActionPending();
+  unsubscribeFirebase();
+  engine.active = false;
+  engine.pub = null;
+  engine.secret = null;
+  engine.lastProcessedReqId = null;
+  engine.handledLeftUids = {};
+
+  onlineLobbyMeta = null;
+  viewState.isOnline = false;
+  viewState.mode = 'cpu';
+  viewState.roomCode = null;
+  viewState.isHost = false;
+  viewState.myPlayerId = 0;
+  viewState.localPassWait = false;
+  viewState.localDuelRevealed = false;
+  viewState.selectedHandCardId = null;
+  viewState.lastRenderedGameSeq = null;
+  viewState.lastPubSignature = '';
+  viewState.pub = null;
+  viewState.priv = null;
+  closeModal();
+}
+
 function onFirebaseReady() {
   const urlRoom = new URLSearchParams(window.location.search).get('room');
-  if (urlRoom && /^\d{4}$/.test(urlRoom)) {
+  const savedRoom = localStorage.getItem('xeno_active_room');
+
+  if (urlRoom && /^\d{4}$/.test(urlRoom) && urlRoom !== savedRoom) {
     settings.joinPin = urlRoom; setupTab = 'online';
     if (uiMode === 'SETUP') renderSetup();
     return;
   }
-  const savedRoom = localStorage.getItem('xeno_active_room');
   if (savedRoom && /^\d{4}$/.test(savedRoom) && uiMode === 'SETUP') {
     attemptReconnectRoom(savedRoom);
-  } else if (uiMode === 'SETUP') renderSetup();
+  } else if (uiMode === 'SETUP') {
+    renderSetup();
+  }
 }
 
 async function attemptReconnectRoom(roomCode) {
@@ -298,16 +364,15 @@ async function attemptReconnectRoom(roomCode) {
     if (meta.status === 'CLOSED' || !(meta.playerList || []).some(p => p.uid === myUid)) {
       localStorage.removeItem('xeno_active_room'); renderSetup(); return;
     }
+    if (meta.status === 'PLAYING') {
+      const leftSnap = await get(ref(fbDb, 'rooms/' + roomCode + '/leftUids/' + myUid));
+      if (leftSnap.exists() && leftSnap.val() === true) {
+        localStorage.removeItem('xeno_active_room'); renderSetup(); return;
+      }
+    }
     await enterOnlineRoom(roomCode, meta);
   } catch (e) { localStorage.removeItem('xeno_active_room'); renderSetup(); }
 }
-
-function unsubscribeFirebase() {
-  activeUnsubscribes.forEach(fn => { try { fn(); } catch(e) {} });
-  activeUnsubscribes = [];
-  if (hostDisconnectRef) { try { hostDisconnectRef.cancel(); } catch(e) {} hostDisconnectRef = null; }
-}
-function clearEngineTimers() { if (engine.cpuTimer) { clearTimeout(engine.cpuTimer); engine.cpuTimer = null; } }
 
 function setupHostPresence(roomCode) {
   if (hostDisconnectRef) { try { hostDisconnectRef.cancel(); } catch(e) {} }
@@ -317,13 +382,38 @@ function setupHostPresence(roomCode) {
   set(hRef, true).catch(() => {});
 }
 
-function renderSetup() {
-  uiMode = 'SETUP';
-  document.getElementById('btnShowLogs').style.display = 'none';
+function updateHeaderControls() {
+  const btnLogs = document.getElementById('btnShowLogs');
   const btnBack = document.getElementById('btnBackSetup');
-  btnBack.style.display = 'none';
-  btnBack.className = 'btn';
-  clearEngineTimers(); unsubscribeFirebase();
+
+  if (uiMode === 'SETUP') {
+    btnLogs.style.display = 'none';
+    btnBack.style.display = 'none';
+    btnBack.className = 'btn';
+    return;
+  }
+  if (uiMode === 'ONLINE_LOBBY') {
+    btnLogs.style.display = 'none';
+    btnBack.style.display = 'inline-flex';
+    btnBack.textContent = viewState.isHost ? '🛑 部屋を解散' : '🚪 退出する';
+    btnBack.className = viewState.isHost ? 'btn btn-danger' : 'btn';
+    return;
+  }
+  btnLogs.style.display = 'inline-flex';
+  btnBack.style.display = 'inline-flex';
+  if (viewState.isOnline) {
+    btnBack.textContent = viewState.isHost ? '⚙ 部屋管理' : '🚪 退出する';
+    btnBack.className = 'btn';
+  } else {
+    btnBack.textContent = '🏠 トップへ';
+    btnBack.className = 'btn';
+  }
+}
+
+function renderSetup() {
+  resetClientState();
+  uiMode = 'SETUP';
+  updateHeaderControls();
 
   let statusHtml = fbStatus === 'connecting'
     ? '<div style="font-size:0.78rem; color:var(--gold); margin-bottom:12px;">🔄 オンラインサーバーに接続中...</div>'
@@ -345,7 +435,7 @@ function renderSetup() {
       + '<div style="background:rgba(255,255,255,0.03); border:1px solid rgba(255,255,255,0.14); border-radius:10px; padding:14px;">'
       + '<div style="font-weight:700; color:#fff; margin-bottom:8px;">🚪 友達の部屋に入る（ゲスト）</div>'
       + '<div class="form-group" style="margin-bottom:10px;"><label class="form-label" style="font-size:0.78rem;">4桁パスワードを入力</label>'
-      + '<input class="text-input pin-input" id="inpJoinPin" maxlength="4" inputmode="numeric" placeholder="0000" value="' + escapeHtml(settings.joinPin) + '"></div>'
+      + '<input class="text-input pin-input" id="inpJoinPin" maxlength="4" inputmode="numeric" placeholder="0000" value="' + escapeHtml(settings.joinPin) + '" oninput="window._syncJoinPin(this.value)"></div>'
       + '<button class="btn" style="width:100%; padding:11px;" ' + (fbStatus !== 'ready' ? 'disabled' : '') + ' onclick="joinOnlineRoom()">部屋に参加する</button></div></div>';
   } else {
     bodyHtml = '<div class="form-group"><label class="form-label">プレイ人数</label><div class="option-grid">'
@@ -371,6 +461,7 @@ function renderSetup() {
 }
 
 window._syncNameInput = (v) => { settings.playerName = v; localStorage.setItem('xeno_player_name', v); };
+window._syncJoinPin = (v) => { settings.joinPin = v; };
 function selectLobbyTab(t) { setupTab = t; renderSetup(); }
 function setSetting(k, v) { settings[k] = v; renderSetup(); }
 
@@ -399,12 +490,9 @@ async function createOnlineRoom() {
   try {
     if (roomCode) {
       const snap = await get(ref(fbDb, 'rooms/' + roomCode + '/meta'));
-      if (snap.exists()) {
-        const old = snap.val();
-        if (!isRoomStaleOrReusable(old)) {
-          if (!confirm('部屋番号「' + roomCode + '」は他のプレイヤーがオンラインで使用中です。\n古い部屋であれば上書きして新しく作りますが、本当に上書きしますか？')) {
-            return;
-          }
+      if (snap.exists() && !isRoomStaleOrReusable(snap.val())) {
+        if (!confirm('部屋番号「' + roomCode + '」は他のプレイヤーがオンラインで使用中です。\n古い部屋であれば上書きして新しく作りますが、本当に上書きしますか？')) {
+          return;
         }
       }
     } else {
@@ -422,17 +510,14 @@ async function createOnlineRoom() {
       playerList: [{ uid: myUid, name: hostName, isCpu: false }]
     };
 
-    await update(ref(fbDb), {
-      ['rooms/' + roomCode + '/meta']: metaData,
-      ['rooms/' + roomCode + '/public']: null
-    });
+    await set(ref(fbDb, 'rooms/' + roomCode), { meta: metaData });
     await enterOnlineRoom(roomCode, metaData);
   } catch (err) { handleFirebaseOpError(err); }
 }
 
 async function joinOnlineRoom() {
   if (fbStatus !== 'ready') return;
-  const pin = (document.getElementById('inpJoinPin')?.value || '').trim();
+  const pin = (document.getElementById('inpJoinPin')?.value || settings.joinPin || '').trim();
   if (!/^\d{4}$/.test(pin)) { alert('4桁の数字パスワードを正しく入力してください。'); return; }
   const guestName = getValidatedName('ゲスト');
 
@@ -443,7 +528,19 @@ async function joinOnlineRoom() {
       alert('パスワード「' + pin + '」の部屋が見つかりません。'); return;
     }
     const meta = snap.val();
-    if ((meta.playerList || []).some(p => p.uid === myUid)) { await enterOnlineRoom(pin, meta); return; }
+
+    if ((meta.playerList || []).some(p => p.uid === myUid)) {
+      if (meta.status === 'PLAYING') {
+        const leftSnap = await get(ref(fbDb, 'rooms/' + pin + '/leftUids/' + myUid));
+        if (leftSnap.exists() && leftSnap.val() === true) {
+          alert('この対戦からは既に途中退出しています。現在のゲームが終わるまでお待ちください。');
+          return;
+        }
+      }
+      await enterOnlineRoom(pin, meta);
+      return;
+    }
+
     if (meta.status !== 'LOBBY') { alert('この部屋はすでに対戦を開始しています。'); return; }
     if ((meta.playerList || []).length >= meta.maxPlayers) { alert('この部屋は満員です。'); return; }
 
@@ -471,77 +568,226 @@ function handleFirebaseOpError(err) {
 
 async function enterOnlineRoom(roomCode, initialMeta) {
   unsubscribeFirebase();
+  clearUrlRoomQuery();
   localStorage.setItem('xeno_active_room', roomCode);
-  viewState.isOnline = true; viewState.mode = 'online'; viewState.roomCode = roomCode;
-  viewState.isHost = (initialMeta.hostUid === myUid); onlineLobbyMeta = initialMeta;
 
-  const btnBack = document.getElementById('btnBackSetup');
-  btnBack.style.display = 'inline-flex';
-  btnBack.textContent = viewState.isHost ? '🛑 完全終了' : '🚪 退出する';
-  if (viewState.isHost) {
-    btnBack.className = 'btn btn-danger';
-    setupHostPresence(roomCode);
-  } else {
-    btnBack.className = 'btn';
-  }
+  viewState.isOnline = true;
+  viewState.mode = 'online';
+  viewState.roomCode = roomCode;
+  viewState.isHost = (initialMeta.hostUid === myUid);
+  onlineLobbyMeta = initialMeta;
 
-  activeUnsubscribes.push(onValue(ref(fbDb, 'rooms/' + roomCode + '/meta'), (snap) => {
+  if (viewState.isHost) setupHostPresence(roomCode);
+
+  metaUnsubscribe = onValue(ref(fbDb, 'rooms/' + roomCode + '/meta'), (snap) => {
     if (!snap.exists() || snap.val().status === 'CLOSED') {
       if (viewState.isOnline) {
         alert('ホストが部屋を解散（完全終了）しました。');
-        cleanupLocalRoomState();
+        cleanupToSetup();
       }
       return;
     }
     const meta = snap.val();
-    onlineLobbyMeta = meta; viewState.isHost = (meta.hostUid === myUid);
-    if (meta.status === 'LOBBY') { uiMode = 'ONLINE_LOBBY'; renderOnlineLobby(); }
-    else if (meta.status === 'PLAYING' && uiMode !== 'GAME') { uiMode = 'GAME'; subscribeGameNodes(roomCode, meta); }
+    if (!(meta.playerList || []).some(p => p.uid === myUid)) {
+      if (viewState.isOnline) {
+        alert('部屋から退出しました。');
+        cleanupToSetup();
+      }
+      return;
+    }
+
+    onlineLobbyMeta = meta;
+    viewState.isHost = (meta.hostUid === myUid);
+
+    if (meta.status === 'LOBBY') {
+      if (uiMode !== 'ONLINE_LOBBY') {
+        unsubscribeGameNodes();
+        clearEngineTimers();
+        clearActionPending();
+        engine.active = false;
+        viewState.pub = null;
+        viewState.priv = null;
+        viewState.selectedHandCardId = null;
+        viewState.lastRenderedGameSeq = null;
+        viewState.lastPubSignature = '';
+        closeModal();
+      }
+      uiMode = 'ONLINE_LOBBY';
+      renderOnlineLobby();
+    } else if (meta.status === 'PLAYING' && uiMode !== 'GAME') {
+      uiMode = 'GAME';
+      subscribeGameNodes(roomCode, meta);
+    }
+  });
+}
+
+function attachHostListeners(roomCode) {
+  unsubscribeHostListeners();
+  // 1) 独立ノード: actionRequest 監視
+  hostUnsubscribes.push(onValue(ref(fbDb, 'rooms/' + roomCode + '/actionRequest'), (snap) => {
+    if (!engine.active || !snap.exists()) return;
+    const req = snap.val();
+    if (!req || !req.reqId || req.reqId === engine.lastProcessedReqId) return;
+    if (req.gameSeq && req.gameSeq !== engine.pub.gameSeq) {
+      set(ref(fbDb, 'rooms/' + roomCode + '/actionRequest'), null).catch(() => {});
+      return;
+    }
+    const actorIdx = engine.pub.playersPublic.findIndex(p => p.uid === req.uid);
+    if (actorIdx !== engine.pub.currentPlayerIdx) return;
+
+    engine.lastProcessedReqId = req.reqId;
+    set(ref(fbDb, 'rooms/' + roomCode + '/actionRequest'), null).catch(() => {});
+    dispatchPlayerAction(actorIdx, req.type, req.payload);
   }));
 
-  if (initialMeta.status === 'PLAYING') { uiMode = 'GAME'; subscribeGameNodes(roomCode, initialMeta); }
-  else { uiMode = 'ONLINE_LOBBY'; renderOnlineLobby(); }
+  // 2) 独立ノード: acks 監視
+  hostUnsubscribes.push(onValue(ref(fbDb, 'rooms/' + roomCode + '/acks'), (snap) => {
+    if (!engine.active || engine.pub.phase !== 'WAIT_ACK') return;
+    const acksObj = snap.exists() ? snap.val() : {};
+    const curAckSeq = engine.pub.ackSeq || 1;
+    let changed = false;
+    (engine.pub.requiredAckIds || []).forEach(pid => {
+      if (acksObj[pid] === curAckSeq && !engine.pub.ackedIds[pid]) {
+        engine.pub.ackedIds[pid] = true;
+        changed = true;
+      }
+    });
+    if (changed) {
+      const allDone = (engine.pub.requiredAckIds || []).every(pid => !!engine.pub.ackedIds[pid]);
+      if (allDone) executeAfterAck();
+      else commitEngineState();
+    }
+  }));
+
+  // 3) 独立ノード: leftUids 監視
+  hostUnsubscribes.push(onValue(ref(fbDb, 'rooms/' + roomCode + '/leftUids'), (snap) => {
+    if (!engine.active || !snap.exists()) return;
+    handleHostLeftUids(snap.val());
+  }));
+}
+
+function handleHostLeftUids(leftMap) {
+  if (!engine.active || !leftMap) return;
+  const newlyLeftUids = Object.keys(leftMap).filter(u => leftMap[u] && !engine.handledLeftUids[u]);
+  if (newlyLeftUids.length === 0) return;
+
+  engine.pub.leftUids = { ...leftMap };
+  let needUpdate = false;
+  let turnEndedByLeave = false;
+
+  newlyLeftUids.forEach(uid => {
+    engine.handledLeftUids[uid] = true;
+    const pIdx = engine.pub.playersPublic.findIndex(p => p.uid === uid);
+    if (pIdx !== -1 && engine.pub.phase !== 'GAME_OVER') {
+      const p = engine.pub.playersPublic[pIdx];
+      if (p.alive) {
+        applyEliminationData([pIdx]);
+        pushLog('🚪 ' + p.name + ' が部屋を退出したため脱落しました。', 'important');
+        needUpdate = true;
+      }
+      if (engine.pub.phase === 'WAIT_ACK' && (engine.pub.requiredAckIds || []).includes(pIdx)) {
+        engine.pub.ackedIds[pIdx] = true;
+      }
+      if (pIdx === engine.pub.currentPlayerIdx || pIdx === engine.pub.selectedTargetIdx) {
+        turnEndedByLeave = true;
+      }
+    }
+  });
+
+  if (needUpdate) {
+    engine.pub.publicRevealCards = null;
+    if (turnEndedByLeave || engine.pub.playersPublic.filter(p => p.alive).length <= 1) {
+      endEngineTurn();
+      return;
+    }
+    if (engine.pub.phase === 'WAIT_ACK') {
+      const reqIds = engine.pub.requiredAckIds || [];
+      if (reqIds.length > 0 && reqIds.every(pid => !!engine.pub.ackedIds[pid])) {
+        executeAfterAck();
+        return;
+      }
+    }
+    commitEngineState();
+  }
 }
 
 function subscribeGameNodes(roomCode, meta) {
-  document.getElementById('btnShowLogs').style.display = 'inline-flex';
+  unsubscribeGameNodes();
+  clearActionPending();
+  viewState.pub = null;
+  viewState.priv = null;
+  viewState.selectedHandCardId = null;
+  viewState.lastRenderedGameSeq = null;
+  viewState.lastPubSignature = '';
+  updateHeaderControls();
+
   const slot = (meta.playerList || []).findIndex(p => p.uid === myUid);
   viewState.myPlayerId = slot >= 0 ? slot : 0;
 
-  if (viewState.isHost && !engine.active) {
-    get(ref(fbDb, 'rooms/' + roomCode + '/private/' + myUid + '/hostSecret')).then(async (secSnap) => {
-      const pubSnap = await get(ref(fbDb, 'rooms/' + roomCode + '/public'));
-      if (secSnap.exists() && pubSnap.exists()) {
-        engine.active = true; engine.sessionId++;
-        engine.secret = secSnap.val(); engine.pub = pubSnap.val();
-        engine.handledLeftUids = {};
-        if (engine.pub.leftUids) Object.keys(engine.pub.leftUids).forEach(u => { engine.handledLeftUids[u] = true; });
-        settings.nobleRule = meta.nobleRule || 'std'; settings.cpuLevel = meta.cpuLevel || 'hard';
-        if (engine.pub.phase === 'PLAY_CARD' && engine.pub.playersPublic[engine.pub.currentPlayerIdx].isCpu) scheduleHostCpuTurn();
-      }
-    });
+  if (viewState.isHost) {
+    if (engine.active) {
+      attachHostListeners(roomCode);
+    } else {
+      get(ref(fbDb, 'rooms/' + roomCode + '/private/' + myUid + '/hostSecret')).then(async (secSnap) => {
+        if (uiMode !== 'GAME' || !viewState.isOnline) return;
+        const pubSnap = await get(ref(fbDb, 'rooms/' + roomCode + '/public'));
+        if (secSnap.exists() && pubSnap.exists()) {
+          engine.active = true;
+          engine.sessionId++;
+          engine.secret = secSnap.val();
+          engine.pub = pubSnap.val();
+          engine.handledLeftUids = {};
+          if (engine.pub.leftUids) Object.keys(engine.pub.leftUids).forEach(u => { engine.handledLeftUids[u] = true; });
+          settings.nobleRule = meta.nobleRule || 'std';
+          settings.cpuLevel = meta.cpuLevel || 'hard';
+
+          attachHostListeners(roomCode);
+          if (engine.pub.phase === 'PLAY_CARD' && engine.pub.playersPublic[engine.pub.currentPlayerIdx]?.isCpu) {
+            scheduleHostCpuTurn();
+          }
+        }
+      });
+    }
   }
 
-  activeUnsubscribes.push(onValue(ref(fbDb, 'rooms/' + roomCode + '/public'), (snap) => {
-    if (!snap.exists()) return;
+  gameUnsubscribes.push(onValue(ref(fbDb, 'rooms/' + roomCode + '/public'), (snap) => {
+    if (!snap.exists()) {
+      if (uiMode === 'GAME') {
+        document.getElementById('appRoot').innerHTML = '<div class="setup-screen"><div style="color:var(--gold-light);">対戦データを準備中...</div></div>';
+      }
+      return;
+    }
     const pubData = snap.val();
     viewState.pub = pubData;
+
+    const sig = pubData.gameSeq + '_' + pubData.phase + '_' + pubData.currentPlayerIdx + '_' + pubData.deckCount + '_' + (pubData.logs?.length || 0);
+    if (sig !== viewState.lastPubSignature) {
+      viewState.lastPubSignature = sig;
+      clearActionPending();
+    }
+
     if (viewState.selectedHandCardId && viewState.priv?.hand && !viewState.priv.hand.some(c => c.id === viewState.selectedHandCardId)) {
       viewState.selectedHandCardId = null;
     }
     if (uiMode === 'GAME') renderGameBoard();
-    if (viewState.isHost && engine.active) processHostIncomingSync(pubData);
   }));
 
-  activeUnsubscribes.push(onValue(ref(fbDb, 'rooms/' + roomCode + '/private/' + myUid), (snap) => {
+  gameUnsubscribes.push(onValue(ref(fbDb, 'rooms/' + roomCode + '/private/' + myUid), (snap) => {
     viewState.priv = snap.exists() ? snap.val() : { hand: [] };
+    if (viewState.selectedHandCardId && viewState.priv?.hand && !viewState.priv.hand.some(c => c.id === viewState.selectedHandCardId)) {
+      viewState.selectedHandCardId = null;
+    }
     if (uiMode === 'GAME' && viewState.pub) renderGameBoard();
   }));
 }
 
 function renderOnlineLobby() {
-  const meta = onlineLobbyMeta, list = meta.playerList || [];
+  updateHeaderControls();
+  const meta = onlineLobbyMeta;
+  if (!meta) return;
+  const list = meta.playerList || [];
   const inviteUrl = window.location.origin + window.location.pathname + '?room=' + viewState.roomCode;
+
   let slotsHtml = '';
   for (let i = 0; i < meta.maxPlayers; i++) {
     const p = list[i];
@@ -565,7 +811,7 @@ function renderOnlineLobby() {
     : '<div style="padding:14px; background:rgba(255,255,255,0.04); border-radius:8px; color:var(--gold-light); font-size:0.9rem;">👑 ホストが開始するのを待っています...<br><span style="font-size:0.76rem; color:var(--text-muted);">設定：' + meta.maxPlayers + '人対戦 / 貴族(' + (meta.nobleRule==='new'?'1枚目対面':'標準') + ')</span></div>';
 
   const exitBtn = viewState.isHost
-    ? '<button class="btn btn-danger" style="margin-top:16px; width:100%;" onclick="leaveRoom(false)">🛑 部屋を解散して完全終了</button>'
+    ? '<button class="btn btn-danger" style="margin-top:16px; width:100%;" onclick="leaveRoom(false)">🛑 部屋を解散してトップへ</button>'
     : '<button class="btn" style="margin-top:16px; width:100%;" onclick="leaveRoom(false)">🚪 部屋から退出する</button>';
 
   document.getElementById('appRoot').innerHTML = '<div class="setup-screen"><div style="font-size:0.8rem; color:var(--text-muted);">オンライン待機ロビー</div>'
@@ -582,13 +828,38 @@ async function updateRoomSettings(k, v) {
   await update(ref(fbDb, 'rooms/' + viewState.roomCode + '/meta'), { [k]: v });
 }
 
-function cleanupLocalRoomState() {
+function cleanupToSetup() {
   localStorage.removeItem('xeno_active_room');
   settings.joinPin = '';
   clearUrlRoomQuery();
-  unsubscribeFirebase(); clearEngineTimers(); engine.active = false;
-  viewState.isOnline = false; viewState.roomCode = null; viewState.pub = null; viewState.priv = null;
-  closeModal(); renderSetup();
+  renderSetup();
+}
+
+async function returnToOnlineLobby() {
+  if (!viewState.isHost || !viewState.roomCode || !onlineLobbyMeta) return;
+  if (uiMode === 'GAME' && viewState.pub?.phase !== 'GAME_OVER') {
+    if (!confirm('現在の対戦を中断し、全員を待機ロビーへ戻しますか？')) return;
+  }
+
+  closeModal();
+  clearEngineTimers();
+  clearActionPending();
+  engine.active = false;
+  const code = viewState.roomCode;
+  const leftMap = viewState.pub?.leftUids || engine.pub?.leftUids || {};
+  const nextList = (onlineLobbyMeta.playerList || []).filter(p => !p.isCpu && !leftMap[p.uid]);
+
+  try {
+    await update(ref(fbDb), {
+      ['rooms/' + code + '/meta/status']: 'LOBBY',
+      ['rooms/' + code + '/meta/playerList']: nextList,
+      ['rooms/' + code + '/public']: null,
+      ['rooms/' + code + '/private']: null,
+      ['rooms/' + code + '/actionRequest']: null,
+      ['rooms/' + code + '/acks']: null,
+      ['rooms/' + code + '/leftUids']: null
+    });
+  } catch (e) { handleFirebaseOpError(e); }
 }
 
 async function leaveRoom(silent) {
@@ -601,12 +872,11 @@ async function leaveRoom(silent) {
     if (!confirm(msg)) return;
   }
 
-  const pListSnapshot = onlineLobbyMeta?.playerList ? [...onlineLobbyMeta.playerList] : [];
   const wasLobby = onlineLobbyMeta?.status === 'LOBBY';
 
-  // 先に購読解除して自分のアラート反応を防ぐ
   unsubscribeFirebase();
   clearEngineTimers();
+  clearActionPending();
   engine.active = false;
   localStorage.removeItem('xeno_active_room');
   settings.joinPin = '';
@@ -615,23 +885,13 @@ async function leaveRoom(silent) {
   if (code) {
     try {
       if (isHost) {
-        // 全ゲストへ「解散」通知を送り、直後に全データを完全削除
         await update(ref(fbDb), {
           ['rooms/' + code + '/meta/status']: 'CLOSED',
           ['rooms/' + code + '/meta/hostOnline']: false
         });
         await new Promise(r => setTimeout(r, 300));
-        const cleanup = {
-          ['rooms/' + code + '/meta']: null,
-          ['rooms/' + code + '/public']: null,
-          ['rooms/' + code + '/private/' + myUid]: null
-        };
-        pListSnapshot.forEach(p => {
-          if (!p.isCpu && p.uid) cleanup['rooms/' + code + '/private/' + p.uid] = null;
-        });
-        await update(ref(fbDb), cleanup);
+        await set(ref(fbDb, 'rooms/' + code), null);
       } else {
-        // ゲスト退出
         if (wasLobby) {
           await runTransaction(ref(fbDb, 'rooms/' + code + '/meta'), (curr) => {
             if (curr === null) return null;
@@ -640,35 +900,52 @@ async function leaveRoom(silent) {
             return curr;
           });
         } else {
-          await set(ref(fbDb, 'rooms/' + code + '/public/leftUids/' + myUid), true);
+          await set(ref(fbDb, 'rooms/' + code + '/leftUids/' + myUid), true);
         }
         await set(ref(fbDb, 'rooms/' + code + '/private/' + myUid), null);
       }
     } catch (e) { console.error(e); }
   }
 
-  viewState.isOnline = false; viewState.roomCode = null; viewState.pub = null; viewState.priv = null;
-  closeModal(); renderSetup();
+  renderSetup();
 }
 
-function confirmReset() {
-  if (viewState.isOnline) leaveRoom(false);
-  else if (viewState.pub?.phase === 'GAME_OVER' || confirm('現在のゲームを終了してロビー画面に戻りますか？')) {
-    clearEngineTimers(); engine.active = false; closeModal(); renderSetup();
+function openHostMenuModal() {
+  if (!viewState.isHost || !viewState.isOnline) return;
+  document.getElementById('modalContainer').innerHTML = '<div class="modal-backdrop" onclick="closeModal()"><div class="modal-box" data-manual="1" onclick="event.stopPropagation()">'
+    + '<div class="modal-title">⚙ 部屋管理メニュー（部屋番号: ' + viewState.roomCode + '）</div>'
+    + '<div class="modal-desc">対戦を終了して待機ロビーへ戻るか、部屋を完全に解散するかを選択できます。</div>'
+    + '<div style="display:flex; flex-direction:column; gap:10px;">'
+    + '<button class="btn btn-primary" style="padding:11px;" onclick="returnToOnlineLobby()">🏠 全員を待機ロビーへ戻す（設定変更・再招待）</button>'
+    + '<button class="btn btn-danger" style="padding:11px;" onclick="closeModal();leaveRoom(false);">🛑 部屋を解散して完全終了する</button>'
+    + '<button class="btn" style="padding:10px;" onclick="closeModal()">キャンセル</button>'
+    + '</div></div></div>';
+}
+
+function onHeaderBackClick() {
+  if (viewState.isOnline) {
+    if (uiMode === 'GAME' && viewState.isHost) openHostMenuModal();
+    else leaveRoom(false);
+  } else {
+    if (viewState.pub?.phase === 'GAME_OVER' || confirm('現在のゲームを終了してトップ画面に戻りますか？')) {
+      renderSetup();
+    }
   }
 }
 
 function startOfflineGame(mode) {
+  resetClientState();
   const playersMeta = [];
   for (let i = 0; i < settings.playerCount; i++) {
     const isCpu = (mode === 'cpu' && i > 0);
     playersMeta.push({ uid: 'local_' + i, name: mode === 'pass' ? 'プレイヤー ' + (i + 1) : (i === 0 ? 'あなた' : 'CPU ' + i), isCpu });
   }
-  viewState.isOnline = false; viewState.mode = mode; viewState.isHost = true;
-  viewState.myPlayerId = 0; viewState.selectedHandCardId = null; uiMode = 'GAME';
-  document.getElementById('btnShowLogs').style.display = 'inline-flex';
-  const btnBack = document.getElementById('btnBackSetup');
-  btnBack.style.display = 'inline-flex'; btnBack.textContent = '⚙ ロビーへ'; btnBack.className = 'btn';
+  viewState.isOnline = false;
+  viewState.mode = mode;
+  viewState.isHost = true;
+  viewState.myPlayerId = 0;
+  uiMode = 'GAME';
+  updateHeaderControls();
   initializeEngineMatch(playersMeta, settings.nobleRule, settings.cpuLevel);
 }
 
@@ -717,11 +994,19 @@ function initializeEngineMatch(playersMeta, nobleRule, cpuLevel) {
 
   engine.secret = { deck, reincarnationCard, hands, sageChoices: null, cpuMemories, privateModals: {}, pendingContext: null, afterAckAction: null };
   engine.pub = {
-    gameSeq: Date.now(), phase: 'PLAY_CARD', deckCount: deck.length, reincarnationAvailable: true,
+    gameSeq: Date.now(), ackSeq: 0, phase: 'PLAY_CARD', deckCount: deck.length, reincarnationAvailable: true,
     currentPlayerIdx: 0, selectedCardRank: null, selectedTargetIdx: null, publicRevealCards: null,
-    playersPublic, logs: [], requiredAckIds: [], ackedIds: {}, leftUids: {}, winnerInfo: null, actionRequest: null
+    playersPublic, logs: [], requiredAckIds: [], ackedIds: {}, leftUids: {}, winnerInfo: null
   };
   pushLog('ゲーム開始！（' + playersPublic.length + '人対戦 / 山札' + deck.length + '枚 / 転生札1枚セット）', 'reborn');
+
+  if (viewState.isOnline) {
+    update(ref(fbDb), {
+      ['rooms/' + viewState.roomCode + '/actionRequest']: null,
+      ['rooms/' + viewState.roomCode + '/acks']: null,
+      ['rooms/' + viewState.roomCode + '/leftUids']: null
+    }).catch(() => {});
+  }
   beginTurnInEngine();
 }
 
@@ -730,7 +1015,7 @@ function pushLog(text, type) {
   if (engine.pub.logs.length > 40) engine.pub.logs.length = 40;
 }
 
-async function commitEngineState() {
+async function commitEngineState(clearAckNode) {
   if (!engine.active) return;
   if (!viewState.isOnline) {
     const vIdx = viewState.mode === 'pass' ? engine.pub.currentPlayerIdx : 0;
@@ -746,6 +1031,7 @@ async function commitEngineState() {
 
   const rc = viewState.roomCode, updates = {};
   updates['rooms/' + rc + '/public'] = engine.pub;
+  if (clearAckNode) updates['rooms/' + rc + '/acks'] = null;
   engine.pub.playersPublic.forEach((p, idx) => {
     if (!p.isCpu && !engine.handledLeftUids[p.uid]) {
       const priv = {
@@ -758,72 +1044,6 @@ async function commitEngineState() {
     }
   });
   try { await update(ref(fbDb), updates); } catch (e) { console.error(e); }
-}
-
-function processHostIncomingSync(pubData) {
-  if (!engine.active) return;
-
-  // 0) ゲストの途中退出検知
-  if (pubData.leftUids) {
-    const newlyLeftUids = Object.keys(pubData.leftUids).filter(u => pubData.leftUids[u] && !engine.handledLeftUids[u]);
-    if (newlyLeftUids.length > 0) {
-      engine.pub.leftUids = { ...pubData.leftUids };
-      let needUpdate = false;
-      let turnEndedByLeave = false;
-
-      newlyLeftUids.forEach(uid => {
-        engine.handledLeftUids[uid] = true;
-        const pIdx = engine.pub.playersPublic.findIndex(p => p.uid === uid);
-        if (pIdx !== -1 && engine.pub.phase !== 'GAME_OVER') {
-          const p = engine.pub.playersPublic[pIdx];
-          if (p.alive) {
-            applyEliminationData([pIdx]);
-            pushLog('🚪 ' + p.name + ' が部屋を退出したため脱落しました。', 'important');
-            needUpdate = true;
-          }
-          if (engine.pub.phase === 'WAIT_ACK' && (engine.pub.requiredAckIds || []).includes(pIdx)) {
-            engine.pub.ackedIds[pIdx] = true;
-          }
-          if (pIdx === engine.pub.currentPlayerIdx || pIdx === engine.pub.selectedTargetIdx) {
-            turnEndedByLeave = true;
-          }
-        }
-      });
-
-      if (needUpdate) {
-        engine.pub.publicRevealCards = null;
-        if (turnEndedByLeave || engine.pub.playersPublic.filter(p => p.alive).length <= 1) {
-          endEngineTurn();
-          return;
-        }
-        if (engine.pub.phase === 'WAIT_ACK') {
-          const reqIds = engine.pub.requiredAckIds || [];
-          if (reqIds.length > 0 && reqIds.every(pid => !!engine.pub.ackedIds[pid])) {
-            executeAfterAck();
-            return;
-          }
-        }
-        commitEngineState();
-        return;
-      }
-    }
-  }
-
-  // 1) アクションリクエスト処理
-  const req = pubData.actionRequest;
-  if (req && req.reqId && req.reqId !== engine.lastProcessedReqId) {
-    engine.lastProcessedReqId = req.reqId;
-    engine.pub.actionRequest = null;
-    const actorIdx = engine.pub.playersPublic.findIndex(p => p.uid === req.uid);
-    if (actorIdx === engine.pub.currentPlayerIdx) { dispatchPlayerAction(actorIdx, req.type, req.payload); return; }
-  }
-
-  // 2) WAIT_ACK 確認チェック
-  if (engine.pub.phase === 'WAIT_ACK' && pubData.ackedIds) {
-    engine.pub.ackedIds = { ...pubData.ackedIds };
-    const reqIds = engine.pub.requiredAckIds || [];
-    if (reqIds.length > 0 && reqIds.every(pid => !!engine.pub.ackedIds[pid])) executeAfterAck();
-  }
 }
 
 function beginTurnInEngine() {
@@ -923,6 +1143,14 @@ function processPlayCard(actorIdx, cardIdx) {
   }
 
   sec.pendingContext = { boyBefore, nobleBefore };
+
+  const aliveOpps = pub.playersPublic.filter(p => p.alive && p.id !== actorIdx);
+  if (aliveOpps.length === 0) { endEngineTurn(); return; }
+  if (aliveOpps.length === 1) {
+    resolveTargetEffect(actorIdx, aliveOpps[0].id);
+    return;
+  }
+
   if (!actor.isCpu) { pub.phase = 'SELECT_TARGET'; commitEngineState(); }
   else resolveTargetEffect(actorIdx, chooseCpuTarget(actorIdx, card.rank, sec.pendingContext));
 }
@@ -1138,9 +1366,10 @@ function setupWaitAck(ackIds, modalsMap, afterAction) {
     executeAfterAck();
     return;
   }
+  engine.pub.ackSeq = (engine.pub.ackSeq || 0) + 1;
   engine.pub.phase = 'WAIT_ACK'; engine.pub.requiredAckIds = validIds; engine.pub.ackedIds = {};
   engine.secret.privateModals = modalsMap; engine.secret.afterAckAction = afterAction;
-  commitEngineState();
+  commitEngineState(true);
 }
 
 function executeAfterAck() {
@@ -1149,6 +1378,9 @@ function executeAfterAck() {
   const action = engine.secret.afterAckAction;
   engine.secret.afterAckAction = null; engine.secret.privateModals = {};
   engine.pub.requiredAckIds = []; engine.pub.ackedIds = {};
+  if (viewState.isOnline) {
+    set(ref(fbDb, 'rooms/' + viewState.roomCode + '/acks'), null).catch(() => {});
+  }
   if (!action || action.type === 'END_TURN') endEngineTurn();
   else if (action.type === 'ELIMINATE') performElimination(action.ids, action.title, action.reasonHtml);
 }
@@ -1254,15 +1486,29 @@ function chooseCpuSoldierGuess(cpuIdx, targetIdx) {
 }
 
 async function sendAction(type, payload) {
-  if (!viewState.isOnline || viewState.isHost) dispatchPlayerAction(viewState.myPlayerId, type, payload);
-  else {
-    try {
-      await set(ref(fbDb, 'rooms/' + viewState.roomCode + '/public/actionRequest'), {
-        reqId: myUid + '_' + Date.now() + '_' + Math.random().toString(36).slice(2, 6), uid: myUid, type, payload
-      });
-    } catch (e) { handleFirebaseOpError(e); }
+  if (!viewState.isOnline || viewState.isHost) {
+    dispatchPlayerAction(viewState.myPlayerId, type, payload);
+    return true;
+  }
+  setActionPending();
+  if (uiMode === 'GAME' && viewState.pub) renderGameBoard();
+  try {
+    await set(ref(fbDb, 'rooms/' + viewState.roomCode + '/actionRequest'), {
+      reqId: myUid + '_' + Date.now() + '_' + Math.random().toString(36).slice(2, 6),
+      gameSeq: viewState.pub?.gameSeq || 0,
+      uid: myUid,
+      type,
+      payload
+    });
+    return true;
+  } catch (e) {
+    clearActionPending();
+    if (uiMode === 'GAME' && viewState.pub) renderGameBoard();
+    handleFirebaseOpError(e);
+    return false;
   }
 }
+
 async function onAckModal() {
   viewState.localDuelRevealed = false;
   if (!viewState.isOnline) {
@@ -1271,29 +1517,61 @@ async function onAckModal() {
     closeModal(); if (done) executeAfterAck();
   } else {
     closeModal();
-    try { await update(ref(fbDb, 'rooms/' + viewState.roomCode + '/public/ackedIds'), { [viewState.myPlayerId]: true }); }
-    catch (e) { handleFirebaseOpError(e); }
+    const seq = viewState.pub?.ackSeq || 1;
+    try {
+      await set(ref(fbDb, 'rooms/' + viewState.roomCode + '/acks/' + viewState.myPlayerId), seq);
+    } catch (e) {
+      handleFirebaseOpError(e);
+      renderActivePhaseModals();
+    }
   }
 }
+
 function onSelectHandCard(id) {
+  if (actionPending) return;
   if (viewState.pub?.phase !== 'PLAY_CARD' || viewState.pub.currentPlayerIdx !== viewState.myPlayerId) return;
   viewState.selectedHandCardId = (viewState.selectedHandCardId === id) ? null : id;
   renderGameBoard();
 }
-function onConfirmPlayCard() {
-  if (!viewState.selectedHandCardId) return;
-  const id = viewState.selectedHandCardId; viewState.selectedHandCardId = null;
-  sendAction('PLAY_CARD', id);
+
+async function onConfirmPlayCard(explicitId) {
+  if (actionPending) return;
+  const id = explicitId || viewState.selectedHandCardId;
+  if (!id) return;
+  if (viewState.pub?.phase !== 'PLAY_CARD' || viewState.pub.currentPlayerIdx !== viewState.myPlayerId) return;
+
+  const ok = await sendAction('PLAY_CARD', id);
+  if (ok && (!viewState.isOnline || viewState.isHost)) {
+    viewState.selectedHandCardId = null;
+  }
 }
-function onSelectTarget(id) { sendAction('SELECT_TARGET', id); }
-function onSageChoice(idx) { closeModal(); sendAction('SAGE_SELECT', idx); }
-function onSoldierGuess(r) { closeModal(); sendAction('SOLDIER_GUESS', r); }
-function onReaperPick(idx) { closeModal(); sendAction('REAPER_PICK', idx); }
-function onExecutionPick(idx) { closeModal(); sendAction('EXECUTION_PICK', idx); }
+
+async function onSelectTarget(id) {
+  if (actionPending) return;
+  await sendAction('SELECT_TARGET', id);
+}
+
+async function onModalAction(type, payload) {
+  if (actionPending) return;
+  closeModal();
+  const ok = await sendAction(type, payload);
+  if (!ok) renderActivePhaseModals();
+}
+
+function onSageChoice(idx) { onModalAction('SAGE_SELECT', idx); }
+function onSoldierGuess(r) { onModalAction('SOLDIER_GUESS', r); }
+function onReaperPick(idx) { onModalAction('REAPER_PICK', idx); }
+function onExecutionPick(idx) { onModalAction('EXECUTION_PICK', idx); }
 function revealPassDuelModal() { viewState.localDuelRevealed = true; renderActivePhaseModals(); }
 
 function renderGameBoard() {
   const pub = viewState.pub; if (!pub) return;
+
+  if (viewState.lastRenderedGameSeq !== null && viewState.lastRenderedGameSeq !== pub.gameSeq) {
+    closeModal();
+  }
+  viewState.lastRenderedGameSeq = pub.gameSeq;
+
   const root = document.getElementById('appRoot');
   if (pub.phase === 'PASS_WAIT' && viewState.localPassWait) {
     const cur = pub.playersPublic[pub.currentPlayerIdx];
@@ -1305,7 +1583,7 @@ function renderGameBoard() {
   }
 
   const me = pub.playersPublic[viewState.myPlayerId] || pub.playersPublic[0], cur = pub.playersPublic[pub.currentPlayerIdx];
-  const isMyTurn = (cur.id === me.id), isSelTarget = (isMyTurn && pub.phase === 'SELECT_TARGET');
+  const isMyTurn = (cur.id === me.id), isSelTarget = (isMyTurn && pub.phase === 'SELECT_TARGET' && !actionPending);
   const opponents = [];
   for (let off = 1; off < pub.playersPublic.length; off++) opponents.push(pub.playersPublic[(me.id + off) % pub.playersPublic.length]);
 
@@ -1314,6 +1592,7 @@ function renderGameBoard() {
 
   let promptText = cur.name + ' が行動中...';
   if (pub.phase === 'GAME_OVER') promptText = pub.winnerInfo?.headline || 'ゲーム終了';
+  else if (isMyTurn && actionPending) promptText = '通信中... ホストの応答を待っています';
   else if (isSelTarget) promptText = cardLabel(pub.selectedCardRank) + ' を使用！対象プレイヤーをタップしてください。';
   else if (isMyTurn && pub.phase === 'PLAY_CARD') promptText = 'あなたの番です：出すカードをタップして選択してください。';
   else if (pub.phase === 'WAIT_ACK') {
@@ -1358,7 +1637,7 @@ function renderGameBoard() {
     ? (myHand.length ? myHand.map(c => {
         const isHero = c.rank === 10, isSel = selObj && selObj.id === c.id;
         return createCardHTML(c, 'card-size-lg', {
-          clickable: canPlay, selected: isSel, disabled: canPlay && isHero && !isSel, showUnplayableTag: isHero,
+          clickable: canPlay && !actionPending, selected: isSel, disabled: canPlay && isHero && !isSel, showUnplayableTag: isHero,
           onClickAttr: canPlay ? 'onclick="onSelectHandCard(' + c.id + ')"' : 'onclick="showCardZoomModal(' + c.rank + ')"'
         });
       }).join('') : '<div style="color:var(--text-muted);">手札を読み込み中...</div>')
@@ -1372,7 +1651,7 @@ function renderGameBoard() {
         + '<div class="selected-action-title">選択中：【' + info.rank + '】' + info.name + '（' + info.sub + '）</div>'
         + '<div class="selected-action-desc">' + info.desc + '</div></div>'
         + (selObj.rank === 10 ? '<div style="color:#ff8a8a; font-size:0.82rem; font-weight:700;">※英雄は場に出せません</div>'
-          : '<button class="btn btn-primary" style="padding:11px 22px; font-size:0.95rem;" onclick="onConfirmPlayCard()">このカードを使用する</button>')
+          : '<button class="btn btn-primary" style="padding:11px 22px; font-size:0.95rem;" ' + (actionPending ? 'disabled' : '') + ' onclick="onConfirmPlayCard(' + selObj.id + ')">' + (actionPending ? '送信中...' : 'このカードを使用する') + '</button>')
         + '</div>';
     } else actionBarHTML = '<div style="font-size:0.8rem; color:var(--text-muted);">使用するカードをタップして効果を確認してください</div>';
   }
@@ -1400,7 +1679,11 @@ function renderActivePhaseModals() {
   const me = pub.playersPublic[viewState.myPlayerId], isMyTurn = (pub.currentPlayerIdx === me?.id), container = document.getElementById('modalContainer');
   if (pub.phase === 'GAME_OVER') { showResultModal(); return; }
 
-  if (pub.phase === 'SAGE_CHOICE' && isMyTurn && priv.sageChoices?.length > 0) {
+  if (container.querySelector('[data-result-modal="1"]')) {
+    container.innerHTML = '';
+  }
+
+  if (pub.phase === 'SAGE_CHOICE' && isMyTurn && priv.sageChoices?.length > 0 && !actionPending) {
     container.innerHTML = '<div class="modal-backdrop"><div class="modal-box"><div class="modal-title">【7】賢者：選択 の発動</div>'
       + '<div class="modal-desc">引いた ' + priv.sageChoices.length + ' 枚から手札に加える1枚を選んでください（残りは山札に戻りシャッフルされます）</div>'
       + '<div class="modal-cards-row">' + priv.sageChoices.map((c, idx) => createCardHTML(c, 'card-size-lg', { clickable:true, onClickAttr:'onclick="onSageChoice(' + idx + ')"' })).join('') + '</div>'
@@ -1409,7 +1692,7 @@ function renderActivePhaseModals() {
     return;
   }
 
-  if (pub.phase === 'SOLDIER_GUESS' && isMyTurn) {
+  if (pub.phase === 'SOLDIER_GUESS' && isMyTurn && !actionPending) {
     const target = pub.playersPublic[pub.selectedTargetIdx];
     let btns = '';
     for (let r = 1; r <= 10; r++) btns += '<button class="guess-btn" onclick="onSoldierGuess(' + r + ')"><span class="guess-num">' + r + '</span><span>' + CARDS_DATA[r].name + '（' + CARDS_DATA[r].sub + '）</span></button>';
@@ -1418,7 +1701,7 @@ function renderActivePhaseModals() {
     return;
   }
 
-  if (pub.phase === 'REAPER_CHOICE' && isMyTurn) {
+  if (pub.phase === 'REAPER_CHOICE' && isMyTurn && !actionPending) {
     const target = pub.playersPublic[pub.selectedTargetIdx];
     container.innerHTML = '<div class="modal-backdrop"><div class="modal-box"><div class="modal-title">【5】死神：疫病</div>'
       + '<div class="modal-desc">' + escapeHtml(target.name) + ' が1枚引きシャッフルしました。捨てさせるカードを裏向きのまま1枚選んでください。</div>'
@@ -1427,7 +1710,7 @@ function renderActivePhaseModals() {
     return;
   }
 
-  if (pub.phase === 'EXECUTION_CHOICE' && pub.publicRevealCards) {
+  if (pub.phase === 'EXECUTION_CHOICE' && pub.publicRevealCards && !actionPending) {
     const actor = pub.playersPublic[pub.currentPlayerIdx], target = pub.playersPublic[pub.selectedTargetIdx];
     const [r0, r1] = pub.publicRevealCards;
     container.innerHTML = '<div class="modal-backdrop"><div class="modal-box"><div class="modal-title">' + (pub.selectedCardRank===9?'【9】皇帝：公開処刑':'【1】少年（2枚目）：公開処刑') + '</div>'
@@ -1477,11 +1760,14 @@ function showResultModal() {
   const reinc = w.unusedReincarnationRank ? '<div style="font-size:0.8rem;color:var(--text-muted);">未使用の転生札：' + cardLabel(w.unusedReincarnationRank) + '</div>'
     : '<div style="font-size:0.8rem;color:var(--gold-light);">転生札はゲーム中に使用されました</div>';
   const btns = viewState.isOnline
-    ? (viewState.isHost ? '<button class="btn btn-primary" onclick="playAgainOnline()">🔄 同じメンバーでもう一度</button><button class="btn btn-danger" onclick="leaveRoom(false)">🛑 部屋を解散して完全終了</button>'
-      : '<div style="font-size:0.82rem;color:var(--text-muted);width:100%;">ホストが次のゲームを開始するか、部屋を解散するのを待っています</div><button class="btn" onclick="leaveRoom(false)">🚪 部屋から退出する</button>')
-    : '<button class="btn btn-primary" onclick="closeModal();startOfflineGame(\'' + viewState.mode + '\');">同じ設定でもう一度</button><button class="btn" onclick="closeModal();renderSetup();">ロビーへ戻る</button>';
+    ? (viewState.isHost
+      ? '<button class="btn btn-primary" onclick="playAgainOnline()">🔄 同じメンバーでもう一度</button>'
+        + '<button class="btn" onclick="returnToOnlineLobby()">🏠 待機ロビーへ戻る</button>'
+        + '<button class="btn btn-danger" onclick="leaveRoom(false)">🛑 部屋を解散して終了</button>'
+      : '<div style="font-size:0.82rem;color:var(--text-muted);width:100%;">ホストが次の操作を行うのを待っています</div><button class="btn" onclick="leaveRoom(false)">🚪 部屋から退出する</button>')
+    : '<button class="btn btn-primary" onclick="closeModal();startOfflineGame(\'' + viewState.mode + '\');">🔄 同じ設定でもう一度</button><button class="btn" onclick="renderSetup();">🏠 トップへ戻る</button>';
 
-  document.getElementById('modalContainer').innerHTML = '<div class="modal-backdrop"><div class="modal-box" data-manual="1">'
+  document.getElementById('modalContainer').innerHTML = '<div class="modal-backdrop"><div class="modal-box" data-result-modal="1">'
     + '<div class="modal-title" style="font-size:1.45rem;">' + escapeHtml(w.headline) + '</div><div class="modal-desc">' + escapeHtml(w.reasonText) + '</div>'
     + '<div class="result-players">' + rows + '</div>' + reinc
     + '<div style="display:flex;gap:10px;justify-content:center;flex-wrap:wrap;margin-top:6px;">' + btns + '</div></div></div>';
@@ -1515,8 +1801,9 @@ function openCatalogModal() {
 }
 
 Object.assign(window, {
-  handleImgError, selectLobbyTab, setSetting, createOnlineRoom, joinOnlineRoom, updateRoomSettings, leaveRoom,
-  startOfflineGame, startOnlineGame, playAgainOnline, confirmReset, proceedPassScreen, onSelectHandCard,
+  handleImgError, selectLobbyTab, setSetting, createOnlineRoom, joinOnlineRoom, updateRoomSettings,
+  leaveRoom, returnToOnlineLobby, openHostMenuModal, onHeaderBackClick,
+  startOfflineGame, startOnlineGame, playAgainOnline, renderSetup, proceedPassScreen, onSelectHandCard,
   onConfirmPlayCard, onSelectTarget, onSageChoice, onSoldierGuess, onReaperPick, onExecutionPick,
   onAckModal, revealPassDuelModal, closeModal, showCardZoomModal, openLogsModal, openCatalogModal, copyText
 });
